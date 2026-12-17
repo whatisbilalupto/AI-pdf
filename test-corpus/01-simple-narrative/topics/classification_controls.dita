@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="classification_controls" xml:lang="en-US">
+  <title>2. Cryptographic Controls</title>
+  <body>
+    <p>Signing key pairs are identified by the SHA-256 digest of their SPKI public key (<codeph>key_id</codeph>):</p>
+    <ol>
+      <li>Production root signing keys rotate every 365 days or within 4 hours of suspected compromise.</li>
+      <li>Revoked <codeph>key_id</codeph> entries propagate to verification gateways within 15 minutes.</li>
+    </ol>
+    <note type="warning">
+      <p>Publishers MUST NEVER embed private signing keys inside PDF metadata or <codeph>/AF</codeph> streams.</p>
+    </note>
+  </body>
+</topic>

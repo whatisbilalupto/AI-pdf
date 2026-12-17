@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE map PUBLIC "-//OASIS//DTD DITA Map//EN" "map.dtd">
+<map id="ai-trust-enterprise-spec" xml:lang="en-US">
+  <title>Verifiable PDF-AI Trust Fabric: Enterprise Technical Specification v1.0</title>
+  <topicmeta>
+    <author>bilal</author>
+    <critdates>
+      <created date="2026-12-17"/>
+    </critdates>
+    <prodinfo>
+      <prodname>Meridian AI-Trust Protocol Specification SPEC-AIT-100</prodname>
+      <vrmlist>
+        <vrm version="1" release="0" modification="0"/>
+      </vrmlist>
+    </prodinfo>
+  </topicmeta>
+  <topicref href="topics/architecture_overview.dita"/>
+  <topicref href="topics/api_contract_reference.dita"/>
+  <topicref href="topics/cryptographic_binding_spec.dita"/>
+  <topicref href="topics/gateway_negotiation_matrix.dita"/>
+  <topicref href="topics/deployment_observability.dita"/>
+</map>

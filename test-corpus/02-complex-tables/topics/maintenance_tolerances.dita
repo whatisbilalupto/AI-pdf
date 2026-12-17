@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="maintenance_tolerances" xml:lang="en-US">
+  <title>3. Overhaul Clearances, Bolt Torques &amp; Alignment Tolerances</title>
+  <shortdesc>Precision machining tolerances, diametral wear-ring clearances, and hydraulic bolt tensioning values required for turnaround reassembly.</shortdesc>
+  <body>
+    <p>All internal rotor assembly dimensions must be inspected in a temperature-stabilized metrology bay at 20.0 ± 1.0 degC prior to cartridge insertion into the outer pressure barrel.</p>
+    <table id="tbl-clearances" frame="all" colsep="1" rowsep="1">
+      <title>Table 3.1: Rotor Running Clearances &amp; Maximum Wear Rejection Limits</title>
+      <tgroup cols="5">
+        <colspec colname="c1" colwidth="1.8*"/>
+        <colspec colname="c2" colwidth="1.1*"/>
+        <colspec colname="c3" colwidth="1.1*"/>
+        <colspec colname="c4" colwidth="1.1*"/>
+        <colspec colname="c5" colwidth="1.2*"/>
+        <thead>
+          <row>
+            <entry morerows="1" valign="middle">Component Interface</entry>
+            <entry namest="c2" nameend="c3" align="center">As-Built Diametral (mm)</entry>
+            <entry namest="c4" nameend="c5" align="center">Inspection Disposition (mm)</entry>
+          </row>
+          <row>
+            <entry>Design Nominal</entry>
+            <entry>Machining Tol.</entry>
+            <entry>API-610 Min</entry>
+            <entry>Max Wear Reject</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>1st Stage Impeller Eye Wear Ring</entry>
+            <entry>0.480</entry>
+            <entry>+0.025 / -0.000</entry>
+            <entry>0.455</entry>
+            <entry>0.960</entry>
+          </row>
+          <row>
+            <entry>Stages 2-8 Impeller Hub Wear Rings</entry>
+            <entry>0.420</entry>
+            <entry>+0.020 / -0.000</entry>
+            <entry>0.400</entry>
+            <entry>0.840</entry>
+          </row>
+          <row>
+            <entry>Interstage Center Bushing</entry>
+            <entry>0.360</entry>
+            <entry>+0.020 / -0.000</entry>
+            <entry>0.340</entry>
+            <entry>0.720</entry>
+          </row>
+          <row>
+            <entry>Balance Drum / Throttle Bushing</entry>
+            <entry>0.320</entry>
+            <entry>+0.015 / -0.000</entry>
+            <entry>0.305</entry>
+            <entry>0.580</entry>
+          </row>
+          <row>
+            <entry>DE / NDE Journal Bearing Oil Clearance</entry>
+            <entry>0.165</entry>
+            <entry>± 0.012</entry>
+            <entry>0.150</entry>
+            <entry>0.230</entry>
+          </row>
+          <row>
+            <entry>Tilting-Pad Thrust Axial Float</entry>
+            <entry>0.305</entry>
+            <entry>± 0.025</entry>
+            <entry>0.255</entry>
+            <entry>0.380</entry>
+          </row>
+          <row>
+            <entry>Total Shaft TIR Runout (V-Block)</entry>
+            <entry>0.010</entry>
+            <entry>Max 0.015</entry>
+            <entry>0.000</entry>
+            <entry>0.025</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </table>
+    <table id="tbl-bolting" frame="all" colsep="1" rowsep="1">
+      <title>Table 3.2: Fastener Torque &amp; Laser Shaft Alignment Acceptance Criteria</title>
+      <tgroup cols="5">
+        <colspec colname="c1" colwidth="1.8*"/>
+        <colspec colname="c2" colwidth="1.2*"/>
+        <colspec colname="c3" colwidth="1.0*"/>
+        <colspec colname="c4" colwidth="1.0*"/>
+        <colspec colname="c5" colwidth="1.2*"/>
+        <thead>
+          <row>
+            <entry>Joint / Alignment Check</entry>
+            <entry>Fastener / Method</entry>
+            <entry>Target Value</entry>
+            <entry>Tolerance</entry>
+            <entry>Lubricant / Condition</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>Main Barrel Cover Studs (16x)</entry>
+            <entry>M64x4 B7 / Hydraulic</entry>
+            <entry>84.5 MPa</entry>
+            <entry>± 1.5 MPa</entry>
+            <entry>Nickel Anti-Seize k=0.14</entry>
+          </row>
+          <row>
+            <entry>Inner Casing Split-Line Bolts</entry>
+            <entry>M30x3.5 B16 / Torque</entry>
+            <entry>1420 N.m</entry>
+            <entry>± 35 N.m</entry>
+            <entry>Moly Paste k=0.12</entry>
+          </row>
+          <row>
+            <entry>Coupling Hub Taper Draw</entry>
+            <entry>Hydraulic Pull-Up</entry>
+            <entry>1.85 mm</entry>
+            <entry>± 0.05 mm</entry>
+            <entry>Dry Degreased Taper</entry>
+          </row>
+          <row>
+            <entry>Cold Laser Offset (Vertical)</entry>
+            <entry>Dual-Beam Laser</entry>
+            <entry>-0.18 mm</entry>
+            <entry>± 0.02 mm</entry>
+            <entry>Thermal Growth Target</entry>
+          </row>
+          <row>
+            <entry>Cold Laser Angularity</entry>
+            <entry>Dual-Beam Laser</entry>
+            <entry>0.02 mm/100mm</entry>
+            <entry>Max 0.04</entry>
+            <entry>Hot Check at 282 degC</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </table>
+    <table id="tbl-hydrotest" frame="all" colsep="1" rowsep="1">
+      <title>Table 3.3: Commissioning Hydrotest &amp; API-610 Run-In Acceptance Criteria</title>
+      <tgroup cols="5">
+        <colspec colname="c1" colwidth="1.8*"/>
+        <colspec colname="c2" colwidth="1.0*"/>
+        <colspec colname="c3" colwidth="1.0*"/>
+        <colspec colname="c4" colwidth="1.0*"/>
+        <colspec colname="c5" colwidth="1.3*"/>
+        <thead>
+          <row>
+            <entry morerows="1" valign="middle">Verification Test</entry>
+            <entry morerows="1" valign="middle">Standard</entry>
+            <entry namest="c3" nameend="c5" align="center">Acceptance Thresholds</entry>
+          </row>
+          <row>
+            <entry>Target Limit</entry>
+            <entry>Hold Duration</entry>
+            <entry>Pass Condition</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>Casing Hydrostatic Test</entry>
+            <entry>API 610 8.3</entry>
+            <entry>26.25 MPa(g)</entry>
+            <entry>30 min</entry>
+            <entry>Zero weeping or distortion</entry>
+          </row>
+          <row>
+            <entry>4-Hour Mechanical Run Test</entry>
+            <entry>API 610 8.3.4</entry>
+            <entry>3572 RPM</entry>
+            <entry>240 min</entry>
+            <entry>Bearing delta-T &lt; 28 degC</entry>
+          </row>
+          <row>
+            <entry>Unfiltered Bearing Velocity</entry>
+            <entry>ISO 10816-7</entry>
+            <entry>&lt;= 2.3 mm/s RMS</entry>
+            <entry>Continuous</entry>
+            <entry>Zone A smooth spectrum</entry>
+          </row>
+          <row>
+            <entry>NPSH3 Cavitation Suppression</entry>
+            <entry>HI 14.6</entry>
+            <entry>5.9 m at BEP</entry>
+            <entry>15 min</entry>
+            <entry>Head drop &lt;= 3.0%</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </table>
+  </body>
+</topic>

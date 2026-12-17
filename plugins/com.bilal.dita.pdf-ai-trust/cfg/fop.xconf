@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fop version="1.0">
+  <strict-validation>false</strict-validation>
+  <base>.</base>
+  <source-resolution>96</source-resolution>
+  <target-resolution>96</target-resolution>
+  <default-page-settings height="11.00in" width="8.50in"/>
+
+  <renderers>
+    <renderer mime="application/pdf">
+      <pdf-a-mode>PDF/A-3b</pdf-a-mode>
+      <filterList>
+        <value>flate</value>
+      </filterList>
+      <fonts>
+        <!-- Sans-serif & symbol fallback mapped to bundled DejaVu Sans for cross-platform PDF/A-3b font embedding -->
+        <font kerning="yes" embed-url="fonts/DejaVuSans.ttf">
+          <font-triplet name="DejaVu Sans" style="normal" weight="normal"/>
+          <font-triplet name="Helvetica" style="normal" weight="normal"/>
+          <font-triplet name="Arial" style="normal" weight="normal"/>
+          <font-triplet name="Arial Unicode MS" style="normal" weight="normal"/>
+          <font-triplet name="sans-serif" style="normal" weight="normal"/>
+          <font-triplet name="Sans" style="normal" weight="normal"/>
+          <font-triplet name="ZapfDingbats" style="normal" weight="normal"/>
+          <font-triplet name="any" style="normal" weight="normal"/>
+        </font>
+        <font kerning="yes" embed-url="fonts/DejaVuSans-Bold.ttf">
+          <font-triplet name="DejaVu Sans" style="normal" weight="bold"/>
+          <font-triplet name="Helvetica" style="normal" weight="bold"/>
+          <font-triplet name="Arial" style="normal" weight="bold"/>
+          <font-triplet name="Arial Unicode MS" style="normal" weight="bold"/>
+          <font-triplet name="sans-serif" style="normal" weight="bold"/>
+          <font-triplet name="Sans" style="normal" weight="bold"/>
+          <font-triplet name="any" style="normal" weight="bold"/>
+        </font>
+        <font kerning="yes" embed-url="fonts/DejaVuSans-Oblique.ttf">
+          <font-triplet name="DejaVu Sans" style="italic" weight="normal"/>
+          <font-triplet name="Helvetica" style="italic" weight="normal"/>
+          <font-triplet name="Arial" style="italic" weight="normal"/>
+          <font-triplet name="sans-serif" style="italic" weight="normal"/>
+          <font-triplet name="Sans" style="italic" weight="normal"/>
+          <font-triplet name="any" style="italic" weight="normal"/>
+        </font>
+        <font kerning="yes" embed-url="fonts/DejaVuSans-BoldOblique.ttf">
+          <font-triplet name="DejaVu Sans" style="italic" weight="bold"/>
+          <font-triplet name="Helvetica" style="italic" weight="bold"/>
+          <font-triplet name="Arial" style="italic" weight="bold"/>
+          <font-triplet name="sans-serif" style="italic" weight="bold"/>
+          <font-triplet name="Sans" style="italic" weight="bold"/>
+          <font-triplet name="any" style="italic" weight="bold"/>
+        </font>
+
+        <!-- Serif mapped to bundled DejaVu Serif -->
+        <font kerning="yes" embed-url="fonts/DejaVuSerif.ttf">
+          <font-triplet name="DejaVu Serif" style="normal" weight="normal"/>
+          <font-triplet name="Times New Roman" style="normal" weight="normal"/>
+          <font-triplet name="Times" style="normal" weight="normal"/>
+          <font-triplet name="TimesRoman" style="normal" weight="normal"/>
+          <font-triplet name="serif" style="normal" weight="normal"/>
+          <font-triplet name="Serif" style="normal" weight="normal"/>
+        </font>
+        <font kerning="yes" embed-url="fonts/DejaVuSerif-Bold.ttf">
+          <font-triplet name="DejaVu Serif" style="normal" weight="bold"/>
+          <font-triplet name="Times New Roman" style="normal" weight="bold"/>
+          <font-triplet name="Times" style="normal" weight="bold"/>
+          <font-triplet name="TimesRoman" style="normal" weight="bold"/>
+          <font-triplet name="serif" style="normal" weight="bold"/>
+          <font-triplet name="Serif" style="normal" weight="bold"/>
+        </font>
+        <font kerning="yes" embed-url="fonts/DejaVuSerif-Italic.ttf">
+          <font-triplet name="DejaVu Serif" style="italic" weight="normal"/>
+          <font-triplet name="Times New Roman" style="italic" weight="normal"/>
+          <font-triplet name="Times" style="italic" weight="normal"/>
+          <font-triplet name="serif" style="italic" weight="normal"/>
+          <font-triplet name="Serif" style="italic" weight="normal"/>
+        </font>
+        <font kerning="yes" embed-url="fonts/DejaVuSerif-BoldItalic.ttf">
+          <font-triplet name="DejaVu Serif" style="italic" weight="bold"/>
+          <font-triplet name="Times New Roman" style="italic" weight="bold"/>
+          <font-triplet name="Times" style="italic" weight="bold"/>
+          <font-triplet name="serif" style="italic" weight="bold"/>
+          <font-triplet name="Serif" style="italic" weight="bold"/>
+        </font>
+
+        <!-- Monospace mapped to bundled DejaVu Sans Mono -->
+        <font kerning="yes" embed-url="fonts/DejaVuSansMono.ttf">
+          <font-triplet name="DejaVu Sans Mono" style="normal" weight="normal"/>
+          <font-triplet name="Courier New" style="normal" weight="normal"/>
+          <font-triplet name="Courier" style="normal" weight="normal"/>
+          <font-triplet name="monospace" style="normal" weight="normal"/>
+          <font-triplet name="Monospaced" style="normal" weight="normal"/>
+        </font>
+        <font kerning="yes" embed-url="fonts/DejaVuSansMono-Bold.ttf">
+          <font-triplet name="DejaVu Sans Mono" style="normal" weight="bold"/>
+          <font-triplet name="Courier New" style="normal" weight="bold"/>
+          <font-triplet name="Courier" style="normal" weight="bold"/>
+          <font-triplet name="monospace" style="normal" weight="bold"/>
+          <font-triplet name="Monospaced" style="normal" weight="bold"/>
+        </font>
+        <font kerning="yes" embed-url="fonts/DejaVuSansMono-Oblique.ttf">
+          <font-triplet name="DejaVu Sans Mono" style="italic" weight="normal"/>
+          <font-triplet name="Courier New" style="italic" weight="normal"/>
+          <font-triplet name="Courier" style="italic" weight="normal"/>
+          <font-triplet name="monospace" style="italic" weight="normal"/>
+          <font-triplet name="Monospaced" style="italic" weight="normal"/>
+        </font>
+        <font kerning="yes" embed-url="fonts/DejaVuSansMono-BoldOblique.ttf">
+          <font-triplet name="DejaVu Sans Mono" style="italic" weight="bold"/>
+          <font-triplet name="Courier New" style="italic" weight="bold"/>
+          <font-triplet name="Courier" style="italic" weight="bold"/>
+          <font-triplet name="monospace" style="italic" weight="bold"/>
+          <font-triplet name="Monospaced" style="italic" weight="bold"/>
+        </font>
+      </fonts>
+    </renderer>
+  </renderers>
+</fop>

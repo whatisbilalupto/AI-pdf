@@ -1,0 +1,30 @@
+# Local self-contained toolchains and virtual environment
+.tools/
+.venv/
+
+# Keys (never commit private keys or local dev keypairs)
+keys/
+
+# Build and generated outputs
+out/
+dist/
+embedder/target/
+plugins/*/lib/*.jar
+temp/
+test-results.xml
+
+# Research paper and empirical benchmarks (kept local, excluded from repository)
+paper/
+paper-results/
+benchmarks/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+*.log

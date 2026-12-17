@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="enforcement_exceptions" xml:lang="en-US">
+  <title>3. Gateway Enforcement &amp; Audit</title>
+  <body>
+    <p>The verification state machine emits four deterministic terminal states: <codeph>TRUSTED</codeph>, <codeph>REJECTED</codeph>, <codeph>TRUST_REVOKED</codeph>, and <codeph>CONTROLLED_FALLBACK</codeph>. Audit logs capturing timestamp, <codeph>doc_id</codeph>, <codeph>key_id</codeph>, and verdict MUST be retained for seven years.</p>
+  </body>
+</topic>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE map PUBLIC "-//OASIS//DTD DITA Map//EN" "map.dtd">
+<map id="refinery-pump-operating-manual" xml:lang="en-US">
+  <title>API-610 Centrifugal Charge Pump P-402A/B Operating Manual</title>
+  <topicmeta>
+    <author>bilal</author>
+    <critdates>
+      <created date="2026-12-17"/>
+    </critdates>
+    <prodinfo>
+      <prodname>Meridian Refinery Rotating Equipment Manual REM-P402</prodname>
+      <vrmlist>
+        <vrm version="4" release="1" modification="2"/>
+      </vrmlist>
+    </prodinfo>
+  </topicmeta>
+  <topicref href="topics/pump_specifications.dita"/>
+  <topicref href="topics/operating_envelope.dita"/>
+  <topicref href="topics/maintenance_tolerances.dita"/>
+</map>

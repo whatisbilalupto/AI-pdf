@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="purpose_and_scope" xml:lang="en-US">
+  <title>1. Purpose and Scope</title>
+  <body>
+    <p>All enterprise PDFs consumed by autonomous AI agents or RAG pipelines MUST embed a cryptographically verifiable canonical semantic layer to prevent parser divergence and layout truncation.</p>
+    <note type="important">
+      <p>Ingestion gateways MUST enforce <codeph>VERIFY -&gt; TRUST -&gt; LLM INGEST</codeph>; unverified PDFs MUST be quarantined.</p>
+    </note>
+    <ul>
+      <li>Engineering:
+        <ul>
+          <li>Refinery pump manuals and maintenance tolerances</li>
+        </ul>
+      </li>
+      <li>Legal &amp; Platform:
+        <ul>
+          <li>Master Service Agreements and RAG indexing workers</li>
+        </ul>
+      </li>
+    </ul>
+  </body>
+</topic>

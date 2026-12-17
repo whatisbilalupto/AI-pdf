@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin id="com.bilal.dita.pdf-ai-trust" version="1.0.0">
+  <require plugin="org.dita.base"/>
+  <require plugin="org.dita.pdf2"/>
+  <require plugin="org.dita.pdf2.fop"/>
+
+  <transtype name="pdf-ai-trust" extends="pdf2" desc="PDF/A-3 with Verifiable Canonical AI Layer (/AF)">
+    <param name="ai.trust.private.key" desc="Ed25519 private signing key path, PEM string, or Base64 PKCS#8 value." type="string"/>
+    <param name="ai.trust.issuer.url" desc="Optional publisher trust key discovery URL recorded in integrity-record.json." type="string"/>
+    <param name="ai.trust.keys.dir" desc="Directory for auto-generated development Ed25519 keypairs when no key is provided." type="dir"/>
+  </transtype>
+
+  <feature extension="dita.transtype.print" value="pdf-ai-trust"/>
+  <feature extension="ant.import" file="build_pdf-ai-trust.xml"/>
+</plugin>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE map PUBLIC "-//OASIS//DTD DITA Map//EN" "map.dtd">
+<map id="enterprise-ai-governance-policy" xml:lang="en-US">
+  <title>Enterprise Zero-Trust AI Data Governance Policy</title>
+  <topicmeta>
+    <author>bilal</author>
+    <critdates>
+      <created date="2026-12-17"/>
+    </critdates>
+    <prodinfo>
+      <prodname>Meridian Enterprise Security Policy POL-SEC-401</prodname>
+      <vrmlist>
+        <vrm version="2" release="4" modification="0"/>
+      </vrmlist>
+    </prodinfo>
+  </topicmeta>
+  <topicref href="topics/purpose_and_scope.dita"/>
+  <topicref href="topics/classification_controls.dita"/>
+  <topicref href="topics/enforcement_exceptions.dita"/>
+</map>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="service_level_obligations" xml:lang="en-US">
+  <title>1. Availability Commitments, SLA Credits &amp; Escrow Architecture</title>
+  <shortdesc>Contractual uptime guarantees, exclusions, and automated compliance telemetry escrow flows.</shortdesc>
+  <body>
+    <section id="sec-uptime">
+      <title>1.1 Monthly Availability Guarantee</title>
+      <p>Provider warrants a Monthly Uptime Percentage of not less than 99.99%<fn id="fn-uptime-calc">Monthly Uptime Percentage excludes Scheduled Maintenance Windows announced at least 14 calendar days in advance and Force Majeure outages exceeding 72 consecutive hours as defined in Section 3.2.</fn> across all Tier-0 Sovereign Compute Regions during each calendar billing cycle. Downtime is measured in continuous 60-second synthetic probe intervals from three geographically independent telemetry collectors.</p>
+      <p>If Monthly Uptime falls between 99.90% and 99.99%, Customer is entitled to a 10% Service Credit; between 99.00% and 99.89%, a 25% Service Credit; and below 99.00%, a 50% Service Credit<fn id="fn-credit-cap">Aggregate Service Credits awarded within any single fiscal quarter shall not exceed 35% of total committed annual platform fees unless caused by willful breach of Section 2.1.</fn> applied automatically to the subsequent invoice.</p>
+    </section>
+    <section id="sec-escrow-flow">
+      <title>1.2 Cryptographic Audit Evidence Escrow</title>
+      <p>To prevent post-incident alteration of compliance logs, all SOC-2 Type II and DORA operational resilience evidence packages are hashed, signed, and deposited into an immutable dual-custody escrow architecture as depicted in <xref href="#service_level_obligations/fig-escrow-flow" type="fig"/>.</p>
+      <fig id="fig-escrow-flow">
+        <title>Figure 1.1: Dual-Custody Regulatory Evidence Escrow &amp; Verification Flow</title>
+        <image href="../images/compliance_escrow_flow.png" placement="break" width="5.2in">
+          <alt>Dual-custody compliance escrow workflow connecting Telemetry Collector, Ed25519 Signer, Sovereign Vault, and External Auditor.</alt>
+        </image>
+      </fig>
+    </section>
+  </body>
+</topic>
