@@ -5,32 +5,45 @@
 **Transtype:** `pdf-ai-trust` (extends `pdf2`)  
 **Requires:** DITA-OT `>= 4.0.0` (tested on `4.4.2`)
 
+> See the root [`README.md`](../../README.md) for the complete system architecture diagram, IEEE benchmark results, macOS reproduction guide (`scripts/repro_mac.sh`), and research paper.
+
 ## Overview
 
-`com.bilal.dita.pdf-ai-trust` extends DITA-OT `pdf2` (Apache FOP) to emit **PDF/A-3 Associated Files (`/AF`)** containers embedding four cryptographically bound layers:
+`com.bilal.dita.pdf-ai-trust` extends DITA-OT `pdf2` (Apache FOP) to emit **PDF/A-3b Associated Files (`/AF`)** containers embedding four cryptographically co-bound layers:
 
-1. **Human-Visible Layer**: PDF/A-3b rendered PDF with embedded TrueType fonts and XMP identification metadata.
-2. **Canonical AI Layer (`canonical-ai.md`)**: Deterministically serialized via `xsl/dita2canonical-md.xsl` from `_MERGED.xml` *before* FO pagination—preserving YAML frontmatter, heading hierarchy, GFM pipe tables (including multi-row CALS headers), bound figure captions (`![caption](fig-id)`), inline footnote anchors (`[^n]`) + definitions, and typed fenced code blocks while stripping running headers, footers, page numbers, and soft hyphens.
-3. **Integrity Record (`integrity-record.json` + `integrity-record.sig`)**: Cross-layer SHA-256 binding (`visible_text_sha256`, `canonical_layer_sha256`, `manifest_sha256`, `whole_document_binding_sha256`) signed using **Ed25519** (`key_id` = SHA-256 of SubjectPublicKeyInfo DER).
-4. **Negotiation Manifest (`negotiation-manifest.json`)**: Explicit schema version (`1.0.0`), canonical MIME variant, required capabilities (`gfm_tables`, `bound_captions`, `semantic_footnotes`), and `REJECT_ON_MISMATCH` fallback policy.
+1. **Human-Visible Layer**: Strict PDF/A-3b (`veraPDF --flavour 3b` compliant) rendered PDF with embedded DejaVu TrueType fonts, sanitized direct `COSFloat` bounding boxes (`sanitizePdfA3Boxes`), and PDF/A-3 XMP extension schemas.
+2. **Canonical AI Layer (`canonical-ai.md`, `/AFRelationship /Alternative`)**: Deterministically serialized via `xsl/dita2canonical-md.xsl` from `_MERGED.xml` *before* FO pagination—preserving YAML frontmatter, heading hierarchy, compact unpadded GFM pipe tables (`|col1|col2|` and `|-|-|`, multi-row CALS spans), bound figure captions (`![caption](fig-id)`), inline footnote anchors (`[^n]`) + definitions (with `_Connect_42_` merge fragment normalization), and typed fenced code blocks while stripping running headers, footers, page numbers, index terms, and soft hyphens.
+3. **Integrity Record (`integrity-record.json` + 64-byte `integrity-record.sig`, `/Data`)**: Strict **RFC 8785 (JCS)** uncompressed JSON (`PdfAiTrustEmbedder.rfc8785Canonicalize`) binding the whole-PDF byte-range digest (`sealing_mode: "whole-pdf-byterange-v1"`, hashing all bytes outside the two uncompressed metadata streams), canonical layer SHA-256, and manifest SHA-256 into `whole_document_binding_sha256`, signed with **Ed25519** (`key_id` = SHA-256 of SubjectPublicKeyInfo DER). Verified in pure Python by `VerificationGateway` (`gateway/verify_gateway.py`) via `/Catalog -> /AF -> xref` stream offsets.
+4. **Negotiation Manifest (`negotiation-manifest.json`, `/Data`)**: Explicit schema version (`1.0.0`), canonical MIME variant (`text/markdown; variant=canonical-dita-v1`), required capabilities (`["gfm_tables", "bound_captions", "semantic_footnotes"]`), and `REJECT_ON_MISMATCH` fallback policy.
 
 ## Installation
 
 ```bash
-dita install plugins/com.bilal.dita.pdf-ai-trust
-# or install from packaged zip:
-dita install dist/com.bilal.dita.pdf-ai-trust.zip
+# Build shaded PDFBox 3.0.8 embedder JAR first
+mvn -f embedder/pom.xml -B clean package
+mkdir -p plugins/com.bilal.dita.pdf-ai-trust/lib
+cp embedder/target/pdf-ai-trust-embedder.jar plugins/com.bilal.dita.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar
+
+# Package & install into DITA-OT 4.4.2
+python3 scripts/package_plugin.py
+dita install dist/com.bilal.dita.pdf-ai-trust.zip --force
 ```
 
-## Usage
+## Usage & DITA-OT Properties
 
 ```bash
 dita -i path/to/map.ditamap -f pdf-ai-trust -o out/
 ```
 
-### Signing Key Priority
+| Ant / CLI Parameter | Description |
+|---|---|
+| `-Dai.trust.private.key` | Ed25519 private signing key path, raw PKCS#8 PEM string, or Base64 DER/PKCS#8 value |
+| `-Dai.trust.issuer.url` | Optional publisher trust key discovery URL recorded in `integrity-record.json` |
+| `-Dai.trust.keys.dir` | Directory for auto-generated local dev Ed25519 keypairs (defaults to `keys/`) |
 
-1. `-Dai.trust.private.key=/path/to/ed25519-private.pem` (or raw PEM / Base64 PKCS#8)
+### Signing Key Resolution Priority
+
+1. `-Dai.trust.private.key` CLI property
 2. `AI_TRUST_PRIVATE_KEY` environment variable
 3. Auto-generated local development Ed25519 keypair under `keys/` (gitignored)
 
