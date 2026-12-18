@@ -111,29 +111,8 @@ jobs:
             https://software.verapdf.org/rel/verapdf-installer.zip
           unzip -q /tmp/verapdf-installer.zip -d /tmp/verapdf-extract
           VERAPDF_JAR="$(find /tmp/verapdf-extract -maxdepth 3 -name 'verapdf-izpack-installer-*.jar' | head -n 1)"
-          python - <<'EOF'
-          import os, textwrap
-          from pathlib import Path
-          install_dir = Path(os.environ["GITHUB_WORKSPACE"]) / ".tools" / "verapdf"
-          xml = textwrap.dedent(f"""\
-          <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-          <AutomatedInstallation langpack="eng">
-            <com.izforge.izpack.panels.hello.HelloPanel id="HelloPanel_0"/>
-            <com.izforge.izpack.panels.htmlinfo.HTMLInfoPanel id="InfoPanel_1"/>
-            <com.izforge.izpack.panels.target.TargetPanel id="TargetPanel_2">
-              <installpath>{install_dir}</installpath>
-            </com.izforge.izpack.panels.target.TargetPanel>
-            <com.izforge.izpack.panels.packs.PacksPanel id="PacksPanel_3">
-              <pack index="0" name="veraPDF GUI" selected="true"/>
-              <pack index="1" name="veraPDF CLI" selected="true"/>
-            </com.izforge.izpack.panels.packs.PacksPanel>
-            <com.izforge.izpack.panels.install.InstallPanel id="InstallPanel_4"/>
-            <com.izforge.izpack.panels.finish.FinishPanel id="FinishPanel_5"/>
-          </AutomatedInstallation>
-          """)
-          Path("/tmp/verapdf-auto.xml").write_text(xml, encoding="utf-8")
-          EOF
-          java -jar "$VERAPDF_JAR" /tmp/verapdf-auto.xml
+          echo "INSTALL_PATH=${{ github.workspace }}/.tools/verapdf" > /tmp/verapdf-opts.txt
+          java -jar "$VERAPDF_JAR" -options /tmp/verapdf-opts.txt
           chmod +x .tools/verapdf/verapdf
 
       - name: Provision Ed25519 signing keypair

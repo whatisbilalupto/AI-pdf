@@ -68,23 +68,8 @@ if [ ! -x "$TOOLS_DIR/verapdf/verapdf" ] && ! command -v verapdf >/dev/null 2>&1
   unzip -q "$DL_DIR/verapdf-installer.zip" -d "$DL_DIR/extract_verapdf"
   VERAPDF_JAR="$(find "$DL_DIR/extract_verapdf" -maxdepth 3 -name 'verapdf-izpack-installer-*.jar' | head -n 1)"
   if [ -n "$VERAPDF_JAR" ]; then
-    cat > "$DL_DIR/verapdf-auto.xml" <<EOF
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<AutomatedInstallation langpack="eng">
-  <com.izforge.izpack.panels.hello.HelloPanel id="HelloPanel_0"/>
-  <com.izforge.izpack.panels.htmlinfo.HTMLInfoPanel id="InfoPanel_1"/>
-  <com.izforge.izpack.panels.target.TargetPanel id="TargetPanel_2">
-    <installpath>$TOOLS_DIR/verapdf</installpath>
-  </com.izforge.izpack.panels.target.TargetPanel>
-  <com.izforge.izpack.panels.packs.PacksPanel id="PacksPanel_3">
-    <pack index="0" name="veraPDF GUI" selected="true"/>
-    <pack index="1" name="veraPDF CLI" selected="true"/>
-  </com.izforge.izpack.panels.packs.PacksPanel>
-  <com.izforge.izpack.panels.install.InstallPanel id="InstallPanel_4"/>
-  <com.izforge.izpack.panels.finish.FinishPanel id="FinishPanel_5"/>
-</AutomatedInstallation>
-EOF
-    java -jar "$VERAPDF_JAR" "$DL_DIR/verapdf-auto.xml"
+    echo "INSTALL_PATH=$TOOLS_DIR/verapdf" > "$DL_DIR/verapdf-opts.txt"
+    java -jar "$VERAPDF_JAR" -options "$DL_DIR/verapdf-opts.txt"
     chmod +x "$TOOLS_DIR/verapdf/verapdf"
   else
     echo "WARNING: Could not locate veraPDF IzPack JAR automatically; install via 'brew install verapdf'." >&2
