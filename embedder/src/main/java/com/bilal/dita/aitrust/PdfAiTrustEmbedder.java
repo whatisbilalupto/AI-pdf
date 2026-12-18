@@ -428,7 +428,7 @@ public final class PdfAiTrustEmbedder {
             dc.addCreator("bilal");
 
             XMPBasicSchema xmpBasic = xmp.createAndAddXMPBasicSchema();
-            xmpBasic.setCreatorTool("com.bilal.dita.pdf-ai-trust");
+            xmpBasic.setCreatorTool("io.github.whatisbilalupto.pdf-ai-trust");
             xmpBasic.setCreateDate(nowCal);
             xmpBasic.setModifyDate(nowCal);
 

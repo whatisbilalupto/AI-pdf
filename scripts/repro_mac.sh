@@ -79,11 +79,11 @@ rm -rf "$DL_DIR"
 
 echo "=== [4/7] Building PDFBox 3.0.8 embedder & installing DITA-OT plugin ==="
 mvn -f "$ROOT_DIR/embedder/pom.xml" -B clean package
-mkdir -p "$ROOT_DIR/plugins/com.bilal.dita.pdf-ai-trust/lib"
+mkdir -p "$ROOT_DIR/plugins/io.github.whatisbilalupto.pdf-ai-trust/lib"
 cp "$ROOT_DIR/embedder/target/pdf-ai-trust-embedder.jar" \
-   "$ROOT_DIR/plugins/com.bilal.dita.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar"
+   "$ROOT_DIR/plugins/io.github.whatisbilalupto.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar"
 "$VENV_DIR/bin/python" "$ROOT_DIR/scripts/package_plugin.py"
-"$TOOLS_DIR/dita-ot/bin/dita" install "$ROOT_DIR/dist/com.bilal.dita.pdf-ai-trust.zip" --force
+"$TOOLS_DIR/dita-ot/bin/dita" install "$ROOT_DIR/dist/io.github.whatisbilalupto.pdf-ai-trust-1.0.0.zip" --force
 
 echo "=== [5/7] Compiling all 6 DITA corpora with -f pdf-ai-trust ==="
 compile_corpus() {

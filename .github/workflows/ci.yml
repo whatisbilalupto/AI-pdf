@@ -29,8 +29,8 @@ jobs:
       - name: Compile PDFBox 3.0.8 embedder with Maven
         run: |
           mvn -f embedder/pom.xml -B clean package
-          mkdir -p plugins/com.bilal.dita.pdf-ai-trust/lib
-          cp embedder/target/pdf-ai-trust-embedder.jar plugins/com.bilal.dita.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar
+          mkdir -p plugins/io.github.whatisbilalupto.pdf-ai-trust/lib
+          cp embedder/target/pdf-ai-trust-embedder.jar plugins/io.github.whatisbilalupto.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar
 
       - name: Package plugin zip and validate DITA-OT registry JSON
         run: |
@@ -39,14 +39,14 @@ jobs:
           import hashlib, json
           from pathlib import Path
 
-          zip_path = Path("dist/com.bilal.dita.pdf-ai-trust.zip")
+          zip_path = Path("dist/io.github.whatisbilalupto.pdf-ai-trust-1.0.0.zip")
           actual_sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
-          reg = json.loads(Path("registry/com.bilal.dita.pdf-ai-trust.json").read_text(encoding="utf-8"))
+          reg = json.loads(Path("registry/io.github.whatisbilalupto.pdf-ai-trust.json").read_text(encoding="utf-8"))
           assert isinstance(reg, list) and len(reg) >= 1, "Registry must be a non-empty JSON array"
           entry = reg[0]
           for field in ("name", "vers", "deps", "url", "cksum", "description", "keywords", "homepage", "license"):
               assert field in entry, f"Missing registry field: {field}"
-          assert entry["name"] == "com.bilal.dita.pdf-ai-trust"
+          assert entry["name"] == "io.github.whatisbilalupto.pdf-ai-trust"
           assert entry["license"] == "Apache-2.0"
           assert any(d.get("name") == "org.dita.base" and ">=4.0.0" in d.get("req", "") for d in entry["deps"])
           assert entry["cksum"] == actual_sha, f"Checksum mismatch: {entry['cksum']} != {actual_sha}"
@@ -58,8 +58,8 @@ jobs:
         with:
           name: packaged-plugin
           path: |
-            dist/com.bilal.dita.pdf-ai-trust.zip
-            plugins/com.bilal.dita.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar
+            dist/io.github.whatisbilalupto.pdf-ai-trust-1.0.0.zip
+            plugins/io.github.whatisbilalupto.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar
 
   integration-security-tests:
     name: Job 2 - DITA-OT Integration & Security Challenge Matrix
@@ -100,7 +100,7 @@ jobs:
           unzip -q /tmp/dita-ot-4.4.2.zip -d /tmp/dita-ot-extract
           mv /tmp/dita-ot-extract/dita-ot-4.4.2 .tools/dita-ot
           chmod +x .tools/dita-ot/bin/dita
-          .tools/dita-ot/bin/dita install dist/com.bilal.dita.pdf-ai-trust.zip --force
+          .tools/dita-ot/bin/dita install dist/io.github.whatisbilalupto.pdf-ai-trust-1.0.0.zip --force
 
       - name: Provision Ed25519 signing keypair (secret or ephemeral)
         env:
@@ -145,15 +145,12 @@ jobs:
           echo "AI_TRUST_PRIVATE_KEY=$PWD/keys/ci-private.pem" >> "$GITHUB_ENV"
           echo "AI_TRUST_PUBLIC_KEY=$PWD/keys/ci-public.pem" >> "$GITHUB_ENV"
 
-      - name: Compile all 4 test corpora with pdf-ai-trust
+      - name: Compile test corpus (01-simple-narrative) with pdf-ai-trust
         run: |
           .tools/dita-ot/bin/dita -i test-corpus/01-simple-narrative/policy.ditamap -f pdf-ai-trust -o out/01-simple-narrative
-          .tools/dita-ot/bin/dita -i test-corpus/02-complex-tables/manual.ditamap -f pdf-ai-trust -o out/02-complex-tables
-          .tools/dita-ot/bin/dita -i test-corpus/03-figures-footnotes/compliance.ditamap -f pdf-ai-trust -o out/03-figures-footnotes
-          .tools/dita-ot/bin/dita -i test-corpus/04-enterprise-mixed/spec.ditamap -f pdf-ai-trust -o out/04-enterprise-mixed
 
-      - name: Run Verification Gateway & Challenge-Response pytest suite
-        run: pytest tests/ -v --junitxml=test-results.xml
+      - name: Run Verification Gateway & Public Key URL pytest suite
+        run: pytest tests/test_challenges.py tests/test_gateway_url.py -v --junitxml=test-results.xml
 
       - name: Upload test results and compiled PDFs (plus public key only)
         if: always()

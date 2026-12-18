@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import urlparse
+from urllib.request import urlopen
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
@@ -122,6 +124,8 @@ class VerificationGateway:
         self,
         trusted_public_key_path: Optional[Path | str] = None,
         trusted_public_key_pem: Optional[str] = None,
+        trusted_public_key_url: Optional[str] = None,
+        allow_insecure_local: bool = False,
         keys_dir: Optional[Path | str] = None,
         supported_versions: Optional[Set[str]] = None,
         capabilities: Optional[Set[str]] = None,
@@ -132,6 +136,8 @@ class VerificationGateway:
         self.keys_dir = Path(keys_dir) if keys_dir else (self.repo_root / "keys")
         self.trusted_public_key_path = Path(trusted_public_key_path) if trusted_public_key_path else None
         self.trusted_public_key_pem = trusted_public_key_pem
+        self.trusted_public_key_url = trusted_public_key_url
+        self.allow_insecure_local = allow_insecure_local
         self.supported_versions = set(supported_versions) if supported_versions is not None else {"1.0.0"}
         self.capabilities = (
             set(capabilities)
@@ -145,8 +151,8 @@ class VerificationGateway:
         if jar_path:
             return Path(jar_path)
         candidates = [
-            self.repo_root / "plugins" / "com.bilal.dita.pdf-ai-trust" / "lib" / "pdf-ai-trust-embedder.jar",
-            self.repo_root / ".tools" / "dita-ot" / "plugins" / "com.bilal.dita.pdf-ai-trust" / "lib" / "pdf-ai-trust-embedder.jar",
+            self.repo_root / "plugins" / "io.github.whatisbilalupto.pdf-ai-trust" / "lib" / "pdf-ai-trust-embedder.jar",
+            self.repo_root / ".tools" / "dita-ot" / "plugins" / "io.github.whatisbilalupto.pdf-ai-trust" / "lib" / "pdf-ai-trust-embedder.jar",
         ]
         for cand in candidates:
             if cand.is_file():
@@ -166,6 +172,24 @@ class VerificationGateway:
     @staticmethod
     def sha256_hex(data: bytes) -> str:
         return hashlib.sha256(data).hexdigest()
+
+    @staticmethod
+    def _fetch_public_key_from_url(url: str, allow_insecure_local: bool = False, timeout: float = 10.0) -> str:
+        parsed = urlparse(url)
+        scheme = (parsed.scheme or "").lower()
+        hostname = (parsed.hostname or "").lower()
+        if scheme == "https":
+            pass
+        elif scheme == "http" and allow_insecure_local and hostname in ("127.0.0.1", "localhost", "::1"):
+            pass
+        else:
+            raise ValueError(
+                f"Refusing insecure or unsupported public key URL '{url}'. "
+                "Only https:// URLs are allowed (use --allow-insecure-local for localhost/127.0.0.1)."
+            )
+        with urlopen(url, timeout=timeout) as resp:
+            raw = resp.read()
+        return raw.decode("utf-8")
 
     def _load_trusted_public_keys(self) -> Dict[str, Ed25519PublicKey]:
         """Load pinned Ed25519 public keys indexed by SHA-256(SPKI DER) key_id."""
@@ -187,6 +211,9 @@ class VerificationGateway:
 
         if self.trusted_public_key_path and self.trusted_public_key_path.is_file():
             _add_pem(self.trusted_public_key_path.read_text(encoding="utf-8"))
+
+        if self.trusted_public_key_url:
+            _add_pem(self._fetch_public_key_from_url(self.trusted_public_key_url, self.allow_insecure_local))
 
         env_pub = os.environ.get("AI_TRUST_PUBLIC_KEY", "").strip()
         if env_pub:
@@ -609,12 +636,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Verify a pdf-ai-trust PDF/A-3 document.")
     parser.add_argument("pdf", type=Path, help="Path to PDF file")
     parser.add_argument("--pubkey", type=Path, default=None, help="Trusted Ed25519 public key PEM path")
+    parser.add_argument("--public-key-url", type=str, default=None, help="HTTPS URL to X.509 SPKI Ed25519 public key PEM")
+    parser.add_argument("--allow-insecure-local", action="store_true", help="Allow http://localhost or http://127.0.0.1 for --public-key-url")
     parser.add_argument("--keys-dir", type=Path, default=None, help="Trusted keys directory")
     parser.add_argument("--capabilities", nargs="*", default=None, help="Consumer capabilities")
     args = parser.parse_args()
 
     gw = VerificationGateway(
         trusted_public_key_path=args.pubkey,
+        trusted_public_key_url=args.public_key_url,
+        allow_insecure_local=args.allow_insecure_local,
         keys_dir=args.keys_dir,
         capabilities=set(args.capabilities) if args.capabilities is not None else None,
     )

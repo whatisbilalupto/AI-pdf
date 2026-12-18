@@ -1,12 +1,13 @@
-"""Package plugins/com.bilal.dita.pdf-ai-trust into dist/com.bilal.dita.pdf-ai-trust.zip
-and update registry/com.bilal.dita.pdf-ai-trust.json with its SHA-256 checksum."""
+"""Package plugins/io.github.whatisbilalupto.pdf-ai-trust into dist/io.github.whatisbilalupto.pdf-ai-trust-1.0.0.zip
+and update registry/io.github.whatisbilalupto.pdf-ai-trust.json with its SHA-256 checksum."""
 
 import hashlib
 import json
 import zipfile
 from pathlib import Path
 
-PLUGIN_ID = "com.bilal.dita.pdf-ai-trust"
+PLUGIN_ID = "io.github.whatisbilalupto.pdf-ai-trust"
+PLUGIN_VERSION = "1.0.0"
 
 
 def main() -> None:
@@ -14,7 +15,7 @@ def main() -> None:
     plugin_dir = root / "plugins" / PLUGIN_ID
     dist_dir = root / "dist"
     dist_dir.mkdir(parents=True, exist_ok=True)
-    zip_path = dist_dir / f"{PLUGIN_ID}.zip"
+    zip_path = dist_dir / f"{PLUGIN_ID}-{PLUGIN_VERSION}.zip"
     registry_path = root / "registry" / f"{PLUGIN_ID}.json"
 
     if not (plugin_dir / "lib" / "pdf-ai-trust-embedder.jar").is_file():

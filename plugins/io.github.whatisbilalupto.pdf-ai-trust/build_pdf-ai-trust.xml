@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:if="ant:if"
+         xmlns:unless="ant:unless"
+         name="io.github.whatisbilalupto.pdf-ai-trust"
+         basedir=".">
+
+  <target name="dita2pdf-ai-trust.init">
+    <property name="pdf.formatter" value="fop"/>
+    <property name="args.fo.userconfig"
+              location="${dita.plugin.io.github.whatisbilalupto.pdf-ai-trust.dir}/cfg/fop.xconf"/>
+    <property name="ai.trust.keys.dir" location="${user.dir}/keys"/>
+    <property name="ai.trust.schema.version" value="1.0.0"/>
+  </target>
+
+  <target name="ai-trust.resolve-paths">
+    <condition property="ai.trust.merged.file"
+               value="${dita.temp.dir}/${user.input.file}"
+               else="${dita.temp.dir}/${dita.map.filename.root}_MERGED.xml">
+      <isset property="noMap"/>
+    </condition>
+    <condition property="ai.trust.base.default"
+               value="${dita.topic.filename.root}"
+               else="${dita.map.filename.root}">
+      <isset property="noMap"/>
+    </condition>
+    <condition property="ai.trust.output.base"
+               value="${args.output.base}"
+               else="${ai.trust.base.default}">
+      <isset property="args.output.base"/>
+    </condition>
+    <property name="ai.trust.pdf.file" location="${dita.output.dir}/${ai.trust.output.base}.pdf"/>
+    <property name="ai.trust.canonical.md" location="${dita.temp.dir}/canonical-ai.md"/>
+  </target>
+
+  <target name="ai-trust.generate-canonical" depends="ai-trust.resolve-paths">
+    <echo level="info">[pdf-ai-trust] Generating canonical-ai.md from ${ai.trust.merged.file}</echo>
+    <pipeline>
+      <xslt style="${dita.plugin.io.github.whatisbilalupto.pdf-ai-trust.dir}/xsl/dita2canonical-md.xsl"
+            in="${ai.trust.merged.file}"
+            out="${ai.trust.canonical.md}">
+        <param name="dita.ot.version" expression="${otversion}"/>
+        <param name="doc.id.override" expression="${ai.trust.output.base}"/>
+        <param name="schema.version" expression="${ai.trust.schema.version}"/>
+        <xmlcatalog refid="dita.catalog"/>
+      </xslt>
+    </pipeline>
+  </target>
+
+  <target name="ai-trust.embed" depends="ai-trust.generate-canonical">
+    <echo level="info">[pdf-ai-trust] Embedding PDF/A-3 /AF layers into ${ai.trust.pdf.file}</echo>
+    <java jar="${dita.plugin.io.github.whatisbilalupto.pdf-ai-trust.dir}/lib/pdf-ai-trust-embedder.jar"
+          fork="true"
+          failonerror="true">
+      <arg value="--input-pdf"/>
+      <arg file="${ai.trust.pdf.file}"/>
+      <arg value="--output-pdf"/>
+      <arg file="${ai.trust.pdf.file}"/>
+      <arg value="--canonical-md"/>
+      <arg file="${ai.trust.canonical.md}"/>
+      <arg value="--keys-dir"/>
+      <arg file="${ai.trust.keys.dir}"/>
+      <arg value="--private-key" if:set="ai.trust.private.key"/>
+      <arg value="${ai.trust.private.key}" if:set="ai.trust.private.key"/>
+      <arg value="--issuer-url" if:set="ai.trust.issuer.url"/>
+      <arg value="${ai.trust.issuer.url}" if:set="ai.trust.issuer.url"/>
+    </java>
+  </target>
+
+  <target name="dita2pdf-ai-trust"
+          depends="dita2pdf-ai-trust.init,
+                   dita2pdf2,
+                   ai-trust.generate-canonical,
+                   ai-trust.embed"/>
+
+</project>

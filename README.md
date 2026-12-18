@@ -1,11 +1,11 @@
 # `pdf-ai-trust` — Machine-Authoritative, Verifiable AI PDFs for DITA-OT
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](plugins/com.bilal.dita.pdf-ai-trust/LICENSE)
-[![DITA-OT](https://img.shields.io/badge/DITA--OT-%3E%3D%204.0.0%20(tested%204.4.2)-brightgreen.svg)](plugins/com.bilal.dita.pdf-ai-trust/plugin.xml)
-[![PDF/A-3b](https://img.shields.io/badge/veraPDF%20PDF%2FA--3b-6%2F6%20Compliant-success.svg)](paper-results/verapdf_report.json)
-[![Security Challenges](https://img.shields.io/badge/Security%20Suite-7%2F7%20Passed-success.svg)](tests/test_challenges.py)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](plugins/io.github.whatisbilalupto.pdf-ai-trust/LICENSE)
+[![DITA-OT](https://img.shields.io/badge/DITA--OT-%3E%3D%204.0.0%20(tested%204.4.2)-brightgreen.svg)](plugins/io.github.whatisbilalupto.pdf-ai-trust/plugin.xml)
+[![PDF/A-3b](https://img.shields.io/badge/veraPDF%20PDF%2FA--3b-6%2F6%20Compliant-success.svg)](#6-security-verification-summary)
+[![Security Challenges](https://img.shields.io/badge/Security%20Suite-8%2F8%20Passed-success.svg)](tests/test_challenges.py)
 
-**`com.bilal.dita.pdf-ai-trust`** is a DITA Open Toolkit (DITA-OT) plugin, Java PDFBox 3.0.8 container embedder, pure-Python verification gateway, and empirical IEEE benchmark suite that turns archival enterprise PDFs into **Machine-Authoritative, Verifiable AI PDFs**.
+**`io.github.whatisbilalupto.pdf-ai-trust`** is a DITA Open Toolkit (DITA-OT) plugin, Java PDFBox 3.0.8 container embedder, and pure-Python verification gateway that turns archival enterprise PDFs into **Machine-Authoritative, Verifiable AI PDFs**.
 
 Instead of forcing downstream Retrieval-Augmented Generation (RAG) and AI agent pipelines to scrape paginated visual glyphs, `pdf-ai-trust` embeds a deterministic, pre-layout **Canonical AI Layer (`canonical-ai.md`)** inside strict **ISO 19005-3 (PDF/A-3b)** Associated Files (`/AF`), cryptographically sealed to the complete visual PDF byte stream with **SHA-256**, **RFC 8785 (JCS)** canonical JSON, and **Ed25519** signatures.
 
@@ -85,10 +85,10 @@ Per ISO 19005-3 (`/AF` array in the Document Catalog and `/Names/EmbeddedFiles` 
 | 4 | `negotiation-manifest.json` | `/Data` | Flate | `application/json` | Supported schema versions, required capabilities, and fallback policy |
 
 ### Build-Time Pipeline (DITA-OT 4.4.2 + PDFBox 3.0.8)
-Defined in [`plugins/com.bilal.dita.pdf-ai-trust/build_pdf-ai-trust.xml`](plugins/com.bilal.dita.pdf-ai-trust/build_pdf-ai-trust.xml) (`dita2pdf-ai-trust` extending `pdf2`):
+Defined in [`plugins/io.github.whatisbilalupto.pdf-ai-trust/build_pdf-ai-trust.xml`](plugins/io.github.whatisbilalupto.pdf-ai-trust/build_pdf-ai-trust.xml) (`dita2pdf-ai-trust` extending `pdf2`):
 
-1. **Human-Visible PDF Generation (`dita2pdf2`)**: Apache FOP renders the resolved DITA map using [`cfg/fop.xconf`](plugins/com.bilal.dita.pdf-ai-trust/cfg/fop.xconf) with embedded DejaVu Sans, Serif, and Sans Mono TrueType fonts.
-2. **Pre-Layout XSLT 3.0 Canonicalization ([`xsl/dita2canonical-md.xsl`](plugins/com.bilal.dita.pdf-ai-trust/xsl/dita2canonical-md.xsl))**: Runs directly on DITA-OT's merged intermediate tree (`_MERGED.xml`) *before* pagination:
+1. **Human-Visible PDF Generation (`dita2pdf2`)**: Apache FOP renders the resolved DITA map using [`cfg/fop.xconf`](plugins/io.github.whatisbilalupto.pdf-ai-trust/cfg/fop.xconf) with embedded DejaVu Sans, Serif, and Sans Mono TrueType fonts.
+2. **Pre-Layout XSLT 3.0 Canonicalization ([`xsl/dita2canonical-md.xsl`](plugins/io.github.whatisbilalupto.pdf-ai-trust/xsl/dita2canonical-md.xsl))**: Runs directly on DITA-OT's merged intermediate tree (`_MERGED.xml`) *before* pagination:
    - Expands CALS `<tgroup>` / `colspec` / `namest` / `nameend` / `morerows` spans plus `<simpletable>`, `<properties>`, and `<dl>` into compact, single-header GFM pipe tables (`|col1|col2|` and `|-|-|` without padding spaces, cutting token bloat).
    - Preserves bound figure captions (`![caption](fig-id)`), synchronized inline footnotes (`[^n]` + bottom definitions, stripping DITA-OT `_Connect_42_` merge prefixes), and typed fenced code blocks.
    - Strips visual layout noise (`opentopic:map` TOC trees, running headers/footers, page numbers, index terms, draft comments, tooltips, and soft hyphens) and emits YAML provenance frontmatter (`schema_version`, `doc_id`, `title`, `dita_ot_version`).
@@ -135,8 +135,28 @@ Private signing keys **never** enter the generated PDF or XMP metadata. Key load
 2. **Environment Variable (CI/CD Secrets)**: `AI_TRUST_PRIVATE_KEY` (used in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 3. **Local Development Fallback**: Automatically generates and reuses an Ed25519 keypair under `keys/ai-trust-private.pem` + `keys/ai-trust-public.pem` (gitignored, overridable via `-Dai.trust.keys.dir`).
 
+### Key Management & Public Key Hosting
+
+1. **Generate an Ed25519 keypair and compute `key_id` (SHA-256 of X.509 SPKI DER)**:
+   ```bash
+   openssl genpkey -algorithm ED25519 -out ai-trust-private.pem
+   openssl pkey -in ai-trust-private.pem -pubout -out public.pem
+   openssl pkey -pubin -in public.pem -outform DER | sha256sum
+   ```
+2. **Supply the private key at build time** (never embedded inside PDFs):
+   - `-Dai.trust.private.key=/path/to/ai-trust-private.pem` (highest priority)
+   - `AI_TRUST_PRIVATE_KEY` environment variable (recommended for CI/CD secrets)
+   - Local gitignored `keys/` directory (auto-generated fallback for local development)
+3. **Host `public.pem` at a public HTTPS URL** (e.g., `https://docs.example.com/.well-known/pdf-ai-trust/public.pem` or GitHub Pages) and optionally record it in builds with `-Dai.trust.issuer.url=<https-url>`.
+4. **Validate a PDF against the hosted public key**:
+   ```bash
+   python gateway/verify_gateway.py out/01-simple-narrative/policy.pdf --public-key-url https://docs.example.com/.well-known/pdf-ai-trust/public.pem
+   ```
+   *(Pass `--allow-insecure-local` only when testing against `http://127.0.0.1` or `http://localhost`.)*
+
 ### Consumer Public Key Pinning
 Verification consumers (`VerificationGateway`) resolve trusted publisher public keys via:
+- `trusted_public_key_url` (`--public-key-url`, HTTPS enforced by default),
 - `trusted_public_key_pem` / `trusted_public_key_path` (`--pubkey`),
 - `AI_TRUST_PUBLIC_KEY` environment variable (PEM string or file path), or
 - `keys_dir` (`--keys-dir`, defaulting to `keys/*.pem`, reading only `-----BEGIN PUBLIC KEY-----` blocks).
@@ -162,35 +182,37 @@ In heterogeneous enterprise RAG deployments, signed `/AF` containers act as a de
 **macOS / Linux:**
 ```bash
 mvn -f embedder/pom.xml -B clean package
-mkdir -p plugins/com.bilal.dita.pdf-ai-trust/lib
-cp embedder/target/pdf-ai-trust-embedder.jar plugins/com.bilal.dita.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar
+mkdir -p plugins/io.github.whatisbilalupto.pdf-ai-trust/lib
+cp embedder/target/pdf-ai-trust-embedder.jar plugins/io.github.whatisbilalupto.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar
 python3 -m venv .venv && source .venv/bin/activate
 pip install --upgrade pip && pip install -r requirements.txt
 python scripts/package_plugin.py
-.tools/dita-ot/bin/dita install dist/com.bilal.dita.pdf-ai-trust.zip --force
+.tools/dita-ot/bin/dita install dist/io.github.whatisbilalupto.pdf-ai-trust-1.0.0.zip --force
 ```
 
 **Windows (PowerShell):**
 ```powershell
 .\scripts\setup_env.ps1
 mvn -f embedder\pom.xml -B clean package
-Copy-Item embedder\target\pdf-ai-trust-embedder.jar plugins\com.bilal.dita.pdf-ai-trust\lib\pdf-ai-trust-embedder.jar -Force
+Copy-Item embedder\target\pdf-ai-trust-embedder.jar plugins\io.github.whatisbilalupto.pdf-ai-trust\lib\pdf-ai-trust-embedder.jar -Force
 .\.venv\Scripts\python.exe scripts\package_plugin.py
-.\.tools\dita-ot\bin\dita.bat install dist\com.bilal.dita.pdf-ai-trust.zip --force
+.\.tools\dita-ot\bin\dita.bat install dist\io.github.whatisbilalupto.pdf-ai-trust-1.0.0.zip --force
 ```
 
 ### Step 2: Compile a DITA Map to a Verifiable AI PDF
 
 ```bash
 # Uses local keys/ automatically in dev, or pass -Dai.trust.private.key=/path/to/key.pem
-.tools/dita-ot/bin/dita -i test-corpus/02-complex-tables/manual.ditamap -f pdf-ai-trust -o out/02-complex-tables
+.tools/dita-ot/bin/dita -i test-corpus/01-simple-narrative/policy.ditamap -f pdf-ai-trust -o out/01-simple-narrative
 ```
 
 ### Step 3: Verify & Extract `payload_for_llm`
 
-**CLI:**
+**CLI (local key or HTTPS URL):**
 ```bash
-python gateway/verify_gateway.py out/02-complex-tables/manual.pdf --pubkey keys/ai-trust-public.pem
+python gateway/verify_gateway.py out/01-simple-narrative/policy.pdf --pubkey keys/ai-trust-public.pem
+# Or fetch key from HTTPS:
+python gateway/verify_gateway.py out/01-simple-narrative/policy.pdf --public-key-url https://docs.example.com/.well-known/pdf-ai-trust/public.pem
 ```
 
 **Python API:**
@@ -199,7 +221,7 @@ from pathlib import Path
 from gateway.verify_gateway import TrustDecision, VerificationGateway
 
 gateway = VerificationGateway(trusted_public_key_path=Path("keys/ai-trust-public.pem"))
-result = gateway.verify(Path("out/02-complex-tables/manual.pdf"))
+result = gateway.verify(Path("out/01-simple-narrative/policy.pdf"))
 
 if result.status == TrustDecision.TRUSTED:
     prompt_context = result.payload_for_llm   # YAML stripped; pure verified Markdown
@@ -208,18 +230,13 @@ else:
     raise RuntimeError(f"Ingestion blocked ({result.status.value}): {result.reason}")
 ```
 
-### Reproducing Everything on macOS
+### Local Registry Smoke Test (Windows PowerShell)
 
-Clone the repository and execute [`scripts/repro_mac.sh`](scripts/repro_mac.sh) to provision `.venv/`, DITA-OT 4.4.2, and veraPDF into `.tools/`, build the JAR, compile all 6 corpora (416 pages), pass all 7 security tests + `6/6` veraPDF PDF/A-3b audits, and regenerate empirical benchmark outputs to compare directly against the tracked Windows baseline in [`paper-results/`](paper-results/):
+Run [`scripts/test_local_registry.ps1`](scripts/test_local_registry.ps1) to build the embedder JAR, package `dist/io.github.whatisbilalupto.pdf-ai-trust-1.0.0.zip`, update `registry/io.github.whatisbilalupto.pdf-ai-trust.json`, serve it over a local HTTP registry, install via `dita --install=io.github.whatisbilalupto.pdf-ai-trust`, compile `01-simple-narrative`, and verify `TRUSTED`:
 
-```bash
-git clone https://github.com/whatisbilalupto/AI-pdf.git
-cd AI-pdf
-chmod +x scripts/repro_mac.sh
-./scripts/repro_mac.sh
+```powershell
+.\scripts\test_local_registry.ps1
 ```
-
-> By default, `./scripts/repro_mac.sh` detects whether Ollama is listening on `http://localhost:11434`. If unavailable, it passes `--skip-qa` and benchmarks all extractors, `veraPDF`, structural fidelity, and $N=30$ latency trials automatically.
 
 ---
 
@@ -227,83 +244,41 @@ chmod +x scripts/repro_mac.sh
 
 ```text
 pdf-ai-trust/
-├── .github/workflows/                    # GitHub Actions (ci.yml + ci-ieee-benchmark.yml for 6-corpus & paper builds)
-├── .gitattributes                        # Cross-platform LF/CRLF line-ending normalization
-├── .gitignore                            # Excludes keys/, .tools/, .venv/, out/, dist/, target/, LaTeX temp files
-├── requirements.txt                      # Pinned Python dependencies (pypdf, pdfplumber, pymupdf4llm, docling, ...)
-├── plugins/com.bilal.dita.pdf-ai-trust/  # DITA-OT 4.4.2 plugin (transtype: pdf-ai-trust)
-│   ├── plugin.xml                        # Plugin descriptor & CLI parameters
-│   ├── build_pdf-ai-trust.xml            # Ant targets extending pdf2 -> XSLT -> PDFBox embedder
-│   ├── xsl/dita2canonical-md.xsl         # Pre-layout _MERGED.xml -> compact YAML + GFM serializer
-│   ├── cfg/fop.xconf & cfg/fonts/        # PDF/A-3b FOP configuration & embedded DejaVu TrueType fonts
-│   └── README.md                         # Plugin-level reference documentation
-├── embedder/                             # Java 17 + Maven + Apache PDFBox 3.0.8 + BouncyCastle embedder
+├── .github/workflows/
+│   └── ci.yml                                       # Automated build, DITA-OT integration & pytest CI
+├── .gitattributes                                   # Cross-platform LF/CRLF line-ending normalization
+├── .gitignore                                       # Excludes keys/, .tools/, .venv/, out/, dist/, target/
+├── LICENSE                                          # Apache-2.0 license
+├── requirements.txt                                 # Python dependencies (pypdf, cryptography, pytest, ...)
+├── plugins/io.github.whatisbilalupto.pdf-ai-trust/  # DITA-OT 4.x plugin (transtype: pdf-ai-trust)
+│   ├── plugin.xml                                   # Plugin descriptor & CLI parameters
+│   ├── build_pdf-ai-trust.xml                       # Ant targets extending pdf2 -> XSLT -> PDFBox embedder
+│   ├── xsl/dita2canonical-md.xsl                    # Pre-layout _MERGED.xml -> compact YAML + GFM serializer
+│   ├── cfg/fop.xconf & cfg/fonts/                   # PDF/A-3b FOP configuration & embedded DejaVu TrueType fonts
+│   └── README.md                                    # Plugin-level reference & key-hosting documentation
+├── embedder/                                        # Java 17 + Maven + Apache PDFBox 3.0.8 + BouncyCastle
 │   ├── pom.xml
 │   └── src/main/java/com/bilal/dita/aitrust/PdfAiTrustEmbedder.java
 ├── gateway/
-│   ├── verify_gateway.py                 # Pure-Python 6-stage fail-closed Verification Gateway + CLI
-│   └── chunker.py                        # Zero-dependency structure-aware Markdown chunker (breadcrumbs, tables, footnotes)
+│   ├── verify_gateway.py                            # Pure-Python 6-stage fail-closed Verification Gateway + CLI
+│   └── chunker.py                                   # Zero-dependency structure-aware Markdown chunker
 ├── tests/
-│   ├── test_challenges.py                # 7-scenario adversarial security & challenge test suite (pytest)
-│   └── test_grader.py                    # Unit tests for hardened Q&A grading rules
-├── benchmarks/                           # IEEE empirical evaluation suite & ground-truth datasets
-│   ├── run_ieee_eval.py                  # Full extractor, veraPDF, N=30 latency, structural & Q&A evaluator
-│   ├── grader.py                         # Hardened Q&A grader (word boundaries, Markdown escapes, negation-echo, units)
-│   ├── bench_ingestion_speed.py          # Standalone Canonical vs. IBM Docling ingestion speed benchmark
-│   ├── qa_ground_truth.json              # 52 visible-content Q&A benchmark items
-│   └── structural_ground_truth.json      # 406 DITA table row & footnote ground-truth tuples
-├── test-corpus/                          # 4 Controlled Enterprise DITA tiers (3–12p)
-├── test-corpus-external/dita-ot-docs/    # External DITA-OT 4.4 docs (152p Reference & 238p User Guide)
-├── registry/com.bilal.dita.pdf-ai-trust.json # DITA-OT Registry JSON manifest
-├── scripts/
-│   ├── setup_env.ps1                     # Self-contained Windows toolchain setup
-│   ├── repro_mac.sh                      # One-command macOS reproduction pipeline
-│   ├── package_plugin.py                 # Deterministic ZIP packager + registry SHA-256 updater
-│   └── generate_corpus_images.py         # Generates vector diagram assets for test-corpus
-├── paper/                                # IEEE conference paper (LaTeX source, 8-page PDF, 300-DPI figures)
-│   ├── main.tex / references.bib / main.pdf
-│   ├── figures/
-│   └── RESPONSE_TO_REVIEWERS.md
-└── paper-results/                        # Tracked Windows empirical snapshot (CSV, JSON, LaTeX, PNGs)
+│   ├── test_challenges.py                           # 7-scenario adversarial security & challenge suite (pytest)
+│   └── test_gateway_url.py                          # --public-key-url HTTPS enforcement & verification tests
+├── test-corpus/01-simple-narrative/                 # Smoke-test DITA map
+├── registry/io.github.whatisbilalupto.pdf-ai-trust.json # DITA-OT Registry JSON manifest
+└── scripts/
+    ├── setup_env.ps1                                # Self-contained Windows toolchain setup
+    ├── repro_mac.sh                                 # macOS toolchain & build helper
+    ├── package_plugin.py                            # Deterministic ZIP packager + registry SHA-256 updater
+    └── test_local_registry.ps1                      # End-to-end local DITA-OT registry install & smoke test
 ```
 
 ---
 
-## 6. Empirical Benchmarks & Security Verification Summary
+## 6. Security Verification Summary
 
-Evaluated across **6 DITA corpora totaling 416 pages** (4 Controlled Enterprise Tiers `01`–`04` of 3–12 pages + 2 External DITA-OT Manuals `05`–`06` of 238 and 152 pages) on an Intel Core i5-1135G7 (`15.79 GB` RAM, Windows 10, Python `3.10.11`, OpenJDK `17.0.21.1`). All metrics below come verbatim from [`paper-results/results_summary.csv`](paper-results/results_summary.csv), [`paper-results/aggregate_summary.json`](paper-results/aggregate_summary.json), [`paper-results/qa_summary.json`](paper-results/qa_summary.json), and [`paper-results/verapdf_report.json`](paper-results/verapdf_report.json).
-
-### Token Efficiency, `/AF` Overhead, Structural Fidelity & Latency
-
-| Corpus | Pages | Canon. (`o200k`) | vs.\ `pymupdf4llm` | vs.\ `Docling` | vs.\ `pdfplumber` Layout | `/AF` Overhead | Struct. Fid. (`Canon` / `Docling` / `4llm`) | JVM Ver. (ms) | Py Cold / Warm Med (IQR) ms |
-|---|---:|---:|---:|---:|---:|---:|---|---:|---:|
-| `01` Policy | 3 | 264 | `-27.07%` | `-14.01%` | `-60.42%` | `+3.95%` | `N/A` (0+0 GT) | 840.2 | `5.3 (0.7)` / `4.6 (0.7)` |
-| `02` Refinery | 6 | 2,197 | `-23.45%` | `-21.76%` | `-26.89%` | `+5.73%` | `100.0%` / `93.2%` / `22.7%` | 963.6 | `5.8 (0.5)` / `5.3 (0.7)` |
-| `03` Compliance | 5 | 947 | `-32.60%` | `-7.79%` | `-44.94%` | `+2.05%` | `100.0%` / `100.0%` / `100.0%` | 738.8 | `6.6 (0.6)` / `6.1 (0.8)` |
-| `04` Spec | 12 | 4,230 | `-25.15%` | `-10.04%` | `-27.62%` | `+3.34%` | `100.0%` / `71.1%` / `7.9%` | 1,005.7 | `8.2 (0.7)` / `7.8 (0.9)` |
-| `05` User Guide | 238 | 81,818 | `-25.70%` | `-14.86%` | `-31.64%` | `+10.14%` | `100.0%` / `91.5%` / `43.3%` | 3,626.0 | `11.7 (0.7)` / `11.8 (2.0)` |
-| `06` Reference | 152 | 56,827 | `-18.67%` | `-8.78%` | `-26.81%` | `+6.94%` | `100.0%` / `96.0%` / `76.0%` | 3,233.7 | `10.7 (0.9)` / `10.5 (0.8)` |
-| **Overall Macro-Mean** | **69.3** | **24,380.5** | **`-25.44%`** | **`-12.87%`** | **`-36.39%`** | **`+5.36%`** | `100.0%` / `90.4%` / `50.0%` | **1,734.7** | **`8.1` / `7.7`** |
-| **Overall Micro (Pool)** | **416** | **146,283** | **`-23.12%`** | **`-12.53%`** | **`-29.86%`** | **`+7.29%`** | **`100.0%` (406/406)** / `90.1%` / `40.6%` | — | **225×** faster warm |
-
-- **`cl100k_base` Tokenizer Parity**: Micro-mean changes of **`-23.28%`** (`-25.51%` macro) vs.\ `pymupdf4llm` and **`-12.78%`** (`-12.86%` macro) vs.\ `Docling`.
-- **Cross-Parser Variance Eliminated**: Baseline extractors (`pypdf`, `pdfplumber`, `PyMuPDF`) drop to **0.869** minimum Levenshtein (`Refinery`) and **0.948** Jaccard (`User Guide`), whereas verified `canonical-ai.md` guarantees **1.000** deterministic identity across consumers.
-- **Strict PDF/A-3b Validation**: **6/6** PDFs pass `veraPDF 1.30.4 --flavour 3b` (**2,268,382** checks, **0 failures**).
-- **Expanded $N=52$ Dual-Model Q&A Evaluation (`416` runs)**: `Canonical AI` achieves **statistical accuracy parity** with neural `Docling` (**94.2%** [`49/52`] vs.\ `94.2%` on `qwen2.5:7b-instruct-q4_K_M`; **98.1%** [`51/52`, `100.0%` on External manuals] vs.\ `96.2%` on `llama3.1:8b-instruct-q4_K_M`). Under a 10,000-resample paired item-clustered bootstrap (`96.2%` combined), `Canonical AI` matches `Docling` (`95.2%`, $+0.96\text{ pp}$, `p=0.785`) and leads `pymupdf4llm` (`90.4%`, $+5.77\text{ pp}$, `p=0.071`) while cutting tokens by `-12.53%` and `-23.12%` (`o200k_base`).
-
-### Canonical vs. Fresh CPU `Docling` Ingestion Speedup (`paper-results/ingestion_speed.json`)
-
-| Corpus | Pages | Canonical Med (IQR) ms | Canon. ms/p | Docling Med (s) | Docling ms/p | Speedup |
-|---|---:|---:|---:|---:|---:|---:|
-| `01` Policy | 3 | 4.75 (0.75) | 1.583 | 4.746 | 1,582.00 | **999.2×** |
-| `02` Refinery | 6 | 9.20 (0.41) | 1.533 | 20.901 | 3,483.50 | **2,271.8×** |
-| `03` Compliance | 5 | 11.49 (4.82) | 2.298 | 6.846 | 1,369.20 | **595.8×** |
-| `04` Spec | 12 | 15.60 (1.17) | 1.300 | 25.689 | 2,140.75 | **1,646.7×** |
-| `05` User Guide | 238 | 13.70 (1.54) | 0.058 | 321.865 | 1,352.37 | **23,493.8×** |
-| `06` Reference | 152 | 11.03 (0.67) | 0.073 | 192.171 | 1,264.28 | **17,422.6×** |
-| **Total (All 6)** | **416** | **65.77 ms** | — | **572.218 s** | — | **8,700.3×** |
-
-### Security Challenge Suite (`tests/test_challenges.py` — 7/7 Passed)
+### Security Challenge Suite (`tests/test_challenges.py` & `tests/test_gateway_url.py`)
 
 | Scenario | Adversarial Test Condition | Caught By | Decision |
 |---|---|---|---|
@@ -314,21 +289,10 @@ Evaluated across **6 DITA corpora totaling 416 pages** (4 Controlled Enterprise 
 | **Challenge 4** | Consumer lacks required `"gfm_tables"` capability | Stage 5 capability enforcement | `CONTROLLED_FALLBACK` |
 | **Challenge 5** | Opaque white rectangle incremental overlay (`saveIncr()`) | Whole-PDF byte-range seal (`P_sealed`) | `REJECTED` |
 | **Challenge 6** | Earlier decoy `integrity-record.json` / 65B `.sig` / JCS padding | `/Catalog -> /AF -> xref` spans & JCS check | `REJECTED` / `TRUST_REVOKED` |
-
-For full methodology, statistical analysis, and peer-review responses, read [**`paper/main.pdf`**](paper/main.pdf) and [**`paper/RESPONSE_TO_REVIEWERS.md`**](paper/RESPONSE_TO_REVIEWERS.md).
+| **URL Key Fetch** | HTTPS enforcement, valid key vs. mismatched key via `--public-key-url` | `_fetch_public_key_from_url` & Ed25519 check | `TRUSTED` / `TRUST_REVOKED` |
 
 ---
 
-## 7. License & Citation
+## 7. License
 
-Licensed under the [**Apache License 2.0**](plugins/com.bilal.dita.pdf-ai-trust/LICENSE).
-
-```bibtex
-@inproceedings{mohammed2026pdfaitrust,
-  author    = {Mohammed, Bilal},
-  title     = {From Visual Truth to Verifiable Machine Truth: Cryptographically Bound Canonical AI Layers for Enterprise PDF/A-3 Documents},
-  year      = {2026},
-  note      = {Reference implementation: com.bilal.dita.pdf-ai-trust (Apache-2.0)},
-  url       = {https://github.com/whatisbilalupto/AI-pdf}
-}
-```
+Licensed under the [**Apache License 2.0**](plugins/io.github.whatisbilalupto.pdf-ai-trust/LICENSE).

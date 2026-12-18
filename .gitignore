@@ -1,3 +1,16 @@
+# Research paper, benchmarks, and validation artifacts (kept locally only)
+paper/
+paper-results/
+validation-results/
+benchmarks/
+tests/test_grader.py
+test-corpus/02-complex-tables/
+test-corpus/03-figures-footnotes/
+test-corpus/04-enterprise-mixed/
+test-corpus-external/
+REPORT*.md
+claims-validation-plan.md
+
 # Private keys & credentials (NEVER commit Ed25519 private keys)
 keys/
 *.pem
@@ -12,14 +25,11 @@ venv/
 # Build, packaging, and compiled PDF artifacts
 out/
 dist/
+tmp-local-registry/
 embedder/target/
 plugins/*/lib/*.jar
 temp/
 test-results.xml
-
-# Nested git directory & wrapper jars inside vendored external corpus
-test-corpus-external/**/.git/
-test-corpus-external/**/gradle/
 
 # Python caches
 **/__pycache__/
@@ -27,8 +37,7 @@ test-corpus-external/**/gradle/
 *.egg-info/
 .pytest_cache/
 
-# LaTeX build intermediates (keep paper/main.tex, references.bib, main.pdf, figures/, RESPONSE_TO_REVIEWERS.md)
-paper/_build/
+# LaTeX build intermediates
 *.aux
 *.log
 *.out

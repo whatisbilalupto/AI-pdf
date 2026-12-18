@@ -1,5 +1,0 @@
-Upstream Repository: https://github.com/dita-ot/docs.git
-Pinned Commit SHA: d3d6f54ab4b7c1755a6d67bbaf1692826d59fc0d
-Custom Wrapper Bookmaps:
-- ext-userguide-book.ditamap
-- ext-reference-book.ditamap

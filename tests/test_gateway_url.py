@@ -1,0 +1,87 @@
+"""Tests for --public-key-url verification in gateway/verify_gateway.py."""
+
+from __future__ import annotations
+
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from gateway.verify_gateway import TrustDecision, VerificationGateway
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SAMPLE_PDF = REPO_ROOT / "out" / "01-simple-narrative" / "policy.pdf"
+PUBLIC_KEY_PATH = REPO_ROOT / "keys" / "ai-trust-public.pem"
+
+
+def _start_key_server(routes: dict[str, bytes]) -> tuple[ThreadingHTTPServer, int]:
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            body = routes.get(self.path)
+            if body is None:
+                self.send_response(404)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-pem-file")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, port
+
+
+def test_public_key_url_trusted_and_revoked() -> None:
+    if not SAMPLE_PDF.is_file() or not PUBLIC_KEY_PATH.is_file():
+        pytest.skip("Sample PDF or dev public key not present; run DITA-OT build first.")
+
+    valid_pem = PUBLIC_KEY_PATH.read_bytes()
+    wrong_key = Ed25519PrivateKey.generate().public_key()
+    wrong_pem = wrong_key.public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+
+    server, port = _start_key_server({
+        "/public.pem": valid_pem,
+        "/wrong.pem": wrong_pem,
+    })
+    try:
+        valid_url = f"http://127.0.0.1:{port}/public.pem"
+        wrong_url = f"http://127.0.0.1:{port}/wrong.pem"
+
+        # 1. Default policy rejects http:// URLs unless allow_insecure_local=True
+        gw_strict = VerificationGateway(trusted_public_key_url=valid_url)
+        with pytest.raises(ValueError, match="https://"):
+            gw_strict.verify(SAMPLE_PDF)
+
+        # 2. Valid public key URL returns TRUSTED
+        gw_valid = VerificationGateway(
+            trusted_public_key_url=valid_url,
+            allow_insecure_local=True,
+        )
+        res_valid = gw_valid.verify(SAMPLE_PDF)
+        assert res_valid.status == TrustDecision.TRUSTED
+        assert res_valid.payload_for_llm is not None
+
+        # 3. Mismatched public key URL returns TRUST_REVOKED
+        gw_wrong = VerificationGateway(
+            trusted_public_key_url=wrong_url,
+            allow_insecure_local=True,
+        )
+        res_wrong = gw_wrong.verify(SAMPLE_PDF)
+        assert res_wrong.status == TrustDecision.TRUST_REVOKED
+    finally:
+        server.shutdown()
+        server.server_close()
