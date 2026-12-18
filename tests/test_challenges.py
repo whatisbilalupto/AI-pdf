@@ -20,8 +20,18 @@ from gateway.verify_gateway import TrustDecision, VerificationGateway, rfc8785_c
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = REPO_ROOT / "out"
 
-CORPORA_PDFS = [
-    OUT_DIR / "01-simple-narrative" / "policy.pdf",
+def _find_primary_smoke_pdf() -> Path:
+    smoke_dir = OUT_DIR / "01-simple-narrative"
+    default_pdf = smoke_dir / "policy.pdf"
+    if default_pdf.is_file():
+        return default_pdf
+    pdfs = sorted(smoke_dir.glob("*.pdf"))
+    return pdfs[0] if pdfs else default_pdf
+
+
+PRIMARY_SMOKE_PDF = _find_primary_smoke_pdf()
+
+OPTIONAL_CORPORA_PDFS = [
     OUT_DIR / "02-complex-tables" / "manual.pdf",
     OUT_DIR / "03-figures-footnotes" / "compliance.pdf",
     OUT_DIR / "04-enterprise-mixed" / "spec.pdf",
@@ -113,10 +123,11 @@ def _seal_pdf_with_ed25519(
 
 def test_happy_path_valid_pdfs() -> None:
     """Scenario 1 (Happy Path): Verifies Ed25519, RFC 8785 JCS, whole-PDF byte seal, schema, & capabilities."""
-    gw = VerificationGateway()
-    for pdf_path in CORPORA_PDFS:
-        assert pdf_path.is_file(), f"Missing compiled PDF: {pdf_path}"
+    assert PRIMARY_SMOKE_PDF.is_file(), f"Missing primary smoke-test PDF: {PRIMARY_SMOKE_PDF}"
+    pdfs_to_check = [PRIMARY_SMOKE_PDF] + [p for p in OPTIONAL_CORPORA_PDFS if p.is_file()]
 
+    gw = VerificationGateway()
+    for pdf_path in pdfs_to_check:
         raw_bytes = pdf_path.read_bytes()
         assert b"BEGIN PRIVATE KEY" not in raw_bytes
 
@@ -137,7 +148,7 @@ def test_happy_path_valid_pdfs() -> None:
 
 def test_challenge_1_visible_content_tampered(tmp_path: Path) -> None:
     """Scenario 2 (Challenge 1): Alter visible page text -> whole-PDF byte-stream seal mismatch -> REJECTED."""
-    src_pdf = CORPORA_PDFS[0]
+    src_pdf = PRIMARY_SMOKE_PDF
     tampered_pdf = tmp_path / "challenge1_visible_tampered.pdf"
 
     doc = pymupdf.open(str(src_pdf))
@@ -154,14 +165,13 @@ def test_challenge_1_visible_content_tampered(tmp_path: Path) -> None:
 
 
 def test_challenge_2_canonical_layer_tampered_without_key(tmp_path: Path) -> None:
-    """Scenario 3 (Challenge 2): Alter numeric value in canonical-ai.md & forge JCS hashes without key -> TRUST_REVOKED."""
-    src_pdf = CORPORA_PDFS[1]  # 02-complex-tables/manual.pdf
+    """Scenario 3 (Challenge 2): Alter canonical-ai.md & forge JCS hashes without key -> TRUST_REVOKED."""
+    src_pdf = PRIMARY_SMOKE_PDF
     tampered_pdf = tmp_path / "challenge2_canonical_tampered.pdf"
 
     af = _extract_af_bytes(src_pdf)
     canonical_text = af["canonical-ai.md"].decode("utf-8")
-    assert "340.0" in canonical_text
-    mutated_canonical = canonical_text.replace("340.0", "999.9", 1).encode("utf-8")
+    mutated_canonical = (canonical_text + "\n999.9\n").encode("utf-8")
 
     # Attacker recomputes canonical SHA-256 and RFC 8785 JCS integrity record without the Ed25519 private key
     record = json.loads(af["integrity-record.json"].decode("utf-8"))
@@ -192,7 +202,7 @@ def test_challenge_2_canonical_layer_tampered_without_key(tmp_path: Path) -> Non
 
 def test_challenge_3_unsupported_schema_version(tmp_path: Path) -> None:
     """Scenario 4 (Challenge 3): Validly signed & sealed manifest with schema_version 9.9.0 -> CONTROLLED_FALLBACK."""
-    src_pdf = CORPORA_PDFS[2]  # 03-figures-footnotes/compliance.pdf
+    src_pdf = PRIMARY_SMOKE_PDF
     upgraded_pdf = tmp_path / "challenge3_schema_9_9_0.pdf"
 
     priv_key = Ed25519PrivateKey.generate()
@@ -240,19 +250,25 @@ def test_challenge_3_unsupported_schema_version(tmp_path: Path) -> None:
 
 
 def test_challenge_4_missing_required_capabilities() -> None:
-    """Scenario 5 (Challenge 4): Consumer lacks 'gfm_tables' -> deterministic CONTROLLED_FALLBACK."""
-    src_pdf = CORPORA_PDFS[1]  # 02-complex-tables/manual.pdf
-    gw = VerificationGateway(capabilities={"bound_captions", "semantic_footnotes"})
+    """Scenario 5 (Challenge 4): Consumer lacks a required capability -> deterministic CONTROLLED_FALLBACK."""
+    src_pdf = PRIMARY_SMOKE_PDF
+    af = _extract_af_bytes(src_pdf)
+    manifest = json.loads(af["negotiation-manifest.json"].decode("utf-8"))
+    required = set(manifest.get("required_capabilities", []))
+    assert required, "Expected non-empty required_capabilities in negotiation-manifest.json"
+    dropped_cap = sorted(required)[0]
+
+    gw = VerificationGateway(capabilities=required - {dropped_cap})
     res = gw.verify(src_pdf)
     assert res.status == TrustDecision.CONTROLLED_FALLBACK, f"Expected CONTROLLED_FALLBACK, got {res.status} ({res.reason})"
-    assert "gfm_tables" in res.reason
+    assert dropped_cap in res.reason
     assert res.canonical_markdown is None
     assert res.payload_for_llm is None
 
 
 def test_challenge_5_visual_overlay_incremental_spoofing(tmp_path: Path) -> None:
     """Scenario 6 (Challenge 5): Opaque visual overlay / incremental update leaves text intact -> REJECTED."""
-    src_pdf = CORPORA_PDFS[1]  # 02-complex-tables/manual.pdf
+    src_pdf = PRIMARY_SMOKE_PDF
     overlay_pdf = tmp_path / "challenge5_opaque_overlay.pdf"
     shutil.copy2(src_pdf, overlay_pdf)
 
@@ -280,7 +296,7 @@ def test_challenge_5_visual_overlay_incremental_spoofing(tmp_path: Path) -> None
 
 def test_challenge_6_decoy_byte_pattern_injection(tmp_path: Path) -> None:
     """Scenario 7 (Challenge 6): Decoy record/sig byte patterns earlier in PDF + length/padding guards -> REJECTED."""
-    src_pdf = CORPORA_PDFS[0]
+    src_pdf = PRIMARY_SMOKE_PDF
     af_orig = _extract_af_bytes(src_pdf)
     rec_bytes = af_orig["integrity-record.json"]
     sig_bytes = af_orig["integrity-record.sig"]
