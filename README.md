@@ -207,8 +207,8 @@ else:
 Clone the repository and execute [`scripts/repro_mac.sh`](scripts/repro_mac.sh) to provision `.venv/`, DITA-OT 4.4.2, and veraPDF into `.tools/`, build the JAR, compile all 6 corpora (416 pages), pass all 7 security tests + `6/6` veraPDF PDF/A-3b audits, and regenerate empirical benchmark outputs to compare directly against the tracked Windows baseline in [`paper-results/`](paper-results/):
 
 ```bash
-git clone https://github.com/bilalmohammed/pdf-ai-trust.git
-cd pdf-ai-trust
+git clone https://github.com/whatisbilalupto/AI-pdf.git
+cd AI-pdf
 chmod +x scripts/repro_mac.sh
 ./scripts/repro_mac.sh
 ```
@@ -305,6 +305,6 @@ Licensed under the [**Apache License 2.0**](plugins/com.bilal.dita.pdf-ai-trust/
   title     = {From Visual Truth to Verifiable Machine Truth: Cryptographically Bound Canonical AI Layers for Enterprise PDF/A-3 Documents},
   year      = {2026},
   note      = {Reference implementation: com.bilal.dita.pdf-ai-trust (Apache-2.0)},
-  url       = {https://github.com/bilalmohammed/pdf-ai-trust}
+  url       = {https://github.com/whatisbilalupto/AI-pdf}
 }
 ```
