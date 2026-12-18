@@ -1,0 +1,360 @@
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+             API-610        Centrifugal         Charge       Pump                   
+                                                                                    
+                                                                                    
+                   P-402A/B        Operating         Manual                         
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+        Contents                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+           1. Hydraulic  Design   & Mechanical   Specifications................3    
+                                                                                    
+           2. Alarm  Setpoints,  Trip Interlocks  & Seal Flush                      
+                                                                                    
+             Matrix................................................................................. 4
+                                                                                    
+                                                                                    
+           3. Overhaul  Clearances,   Bolt Torques  &  Alignment                    
+             Tolerances...........................................................................5
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+    Meridian Refinery Rotating Equipment Manual REM-P402 | 1. Hydraulic Design & Mechanical Specifications | 3
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+        1. Hydraulic      Design    &  Mechanical       Specifications              
+                                                                                    
+                                                                                    
+           Baseline nameplate ratings, metallurgical tolerances, and nozzle load limits for
+           hydrocracker charge pumps P-402A and P-402B.                             
+           Units P-402A (primary) and P-402B (auto-standby) are horizontal, multi-stage, radially split
+           BB5 barrel centrifugal pumps engineered per API 610 (12th Edition) for heavy vacuum gas
+           oil service at elevated differential pressures.                          
+                                                                                    
+           Table 1: Table 1.1: Hydraulic Rating & Process Fluid Design Envelope     
+                                                                                    
+                                                   Operating Condition Case         
+                                 Engineering                                        
+            Parameter                                                               
+                                 Unit        Minimum    Rated BEP  Max Runout       
+                                             Flow                                   
+            Volumetric Flow Rate m3/h        118.5 ± 2.0 340.0 ± 3.5 412.0 ± 4.0    
+            Suction Pressure (Gauge) MPa(g)  1.42 ± 0.05 1.35 ± 0.05 1.28 ± 0.05    
+            Discharge Pressure (Gauge) MPa(g) 16.84 ± 0.12 15.20 ± 0.10 13.45 ± 0.10
+            Differential Head    m           1892 ± 14  1698 ± 12  1492 ± 12        
+            NPSHa / NPSH3 Margin m           11.4 / 4.2 10.8 / 5.9 9.6 / 7.1        
+                                                                                    
+            Pumping Fluid Temperature degC   268.0 ± 4.0 282.5 ± 3.0 295.0 ± 3.0    
+            Fluid Dynamic Viscosity mPa.s    1.84       1.52       1.31             
+                                                                                    
+            Hydraulic Efficiency %           58.4 ± 1.0 81.7 ± 0.8 76.2 ± 1.0       
+            Shaft Brake Power    kW          892 ± 15   1642 ± 20  1895 ± 25        
+                                                                                    
+            Rotational Shaft Speed RPM       3578 ± 5   3572 ± 5   3565 ± 5         
+                                                                                    
+           Table 2: Table 1.2: Allowable API-610 Nozzle Forces and Moments          
+                                 Force Limits (N)       Moment Limits (N.m)         
+                                                                                    
+            Nozzle Connection                                                       
+                            Fx / Fy Max Fz Vertical Mx / My Max  Mz Torsional       
+                                        Max                      Max                
+            Suction DN250   5340 ± 100  6670 ± 120  4610 ± 80    3460 ± 70          
+            ANSI 300                                                                
+            Discharge DN150 3110 ± 60   3890 ± 80   2300 ± 50    1730 ± 40          
+            ANSI 1500                                                               
+            Warm-Up Bypass  890 ± 20    1110 ± 25   470 ± 15     350 ± 10           
+            DN50                                                                    
+            Balance Drum Leak- 620 ± 15 780 ± 20    310 ± 10     240 ± 10           
+            Off DN40                                                                
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+       Meridian Refinery Rotating Equipment Manual REM-P402 | 2. Alarm Setpoints, Trip Interlocks & Seal Flush
+                                                                            Matrix | 4
+                                                                                    
+                                                                                    
+                                                                                    
+        2. Alarm    Setpoints,      Trip  Interlocks     &  Seal   Flush            
+        Matrix                                                                      
+                                                                                    
+                                                                                    
+           Safety-instrumented trip thresholds, bearing temperature limits, and API Plan 23/53B
+           mechanical seal flush parameters.                                        
+           Exceeding any High-High (HH) or Low-Low (LL) trip threshold initiates a 2oo3 Safety
+           Instrumented System (SIS) trip within 120 ms, isolates the motor breaker, and triggers auto-
+           start of standby unit P-402B.                                            
+                                                                                    
+           Table 3: Table 2.1: Instrumentation Alarm & SIS Trip Matrix              
+                                                                                    
+                                                     Threshold Configuration        
+            Tag ID      Measured Variable Unit                                      
+                                                 Normal   DCS      SIS Trip         
+                                                 Range    Alarm    (2oo3)           
+            PI-4021A/B/C Suction Header MPa(g)   1.25 - 1.55 1.08 (L) 0.92 (LL)     
+                        Pressure                                                    
+            FI-4022A/B/C Minimum Flow Arc m3/h   125 - 410 115.0 (L) 98.5 (LL)      
+                        Valve Flow                                                  
+                                                                                    
+            TI-4025DE   Drive-End Radial degC    58 - 74  92.0 (H) 105.0 (HH)       
+                        Bearing                                                     
+            TI-4026NDE  Non-Drive-End Thrust degC 62 - 79 96.0 (H) 110.0 (HH)       
+                        Active Pad                                                  
+            VI-4027X/Y  DE Shaft Proximity um p-p 14 - 28 51.0 (H) 76.0 (HH)        
+                        Vibration                                                   
+                                                                                    
+            VI-4028X/Y  NDE Shaft Proximity um p-p 12 - 26 51.0 (H) 76.0 (HH)       
+                        Vibration                                                   
+            ZI-4029A/B  Axial Rotor     mm       -0.12 to ± 0.35 (H) ± 0.55 (HH)    
+                        Displacement             +0.12                              
+            PI-4031     Plan 53B Barrier MPa(g)  1.85 - 2.05 1.65 (L) 1.50 (LL)     
+                        Bladder Pressure                                            
+                                                                                    
+            TI-4032     Plan 23 Seal Cooler degC 42 - 54  68.0 (H) 82.0 (HH)        
+                        Outlet Temp                                                 
+                                                                                    
+                Warning:                                                            
+                Do NOT bypass interlock FI-4022 during cold oil circulation. Operating below 98.5
+                m3/h for longer than 45 seconds induces severe recirculation cavitation and balance-
+                drum seizure.                                                       
+                                                                                    
+           Table 4: Table 2.2: API Plan 23/53B Mechanical Seal Flush & Cooler Parameters
+                                                                                    
+                                                    Control Envelope                
+            Seal Subsystem                                                          
+                               Unit                                                 
+            Parameter                    Design Target Operating Deviation          
+                                                    Tol.        Action              
+            Plan 23 Pumping Ring L/min   18.5       ± 2.0       Inspect throat      
+            Flow                                                bushing             
+                                                                                    
+                                                                                    
+                                                                                    
+     Meridian Refinery Rotating Equipment Manual REM-P402 | 3. Overhaul Clearances, Bolt Torques & Alignment
+                                                                         Tolerances | 5
+                                                                                    
+                                                                                    
+                                                    Control Envelope                
+            Seal Subsystem                                                          
+                               Unit                                                 
+            Parameter                    Design Target Operating Deviation          
+                                                    Tol.        Action              
+            Cooling Water Inlet Temp degC 29.0      +4.0 / -5.0 Open TCV-4032       
+                                                                bypass              
+            Plan 53B Nitrogen  MPa(g)    1.62       ± 0.03      Recharge            
+            Precharge                                           bladder             
+            Primary Seal Face  mL/h      1.2        Max 5.0     Schedule            
+            Leakage                                             cartridge swap      
+            Barrier Fluid Glycol vol%    40.0       ± 2.5       Top-off ISO VG      
+            Conc.                                               32 fluid            
+                                                                                    
+                                                                                    
+        3. Overhaul      Clearances,      Bolt   Torques     &                      
+        Alignment      Tolerances                                                   
+                                                                                    
+                                                                                    
+           Precision machining tolerances, diametral wear-ring clearances, and hydraulic bolt
+           tensioning values required for turnaround reassembly.                    
+                                                                                    
+           All internal rotor assembly dimensions must be inspected in a temperature-stabilized
+           metrology bay at 20.0 ± 1.0 degC prior to cartridge insertion into the outer pressure barrel.
+           Table 5: Table 3.1: Rotor Running Clearances & Maximum Wear Rejection Limits
+                                                                                    
+                                As-Built Diametral (mm) Inspection Disposition (mm) 
+            Component Interface                                                     
+                              Design      Machining  API-610 Min Max Wear           
+                              Nominal     Tol.                   Reject             
+            1st Stage Impeller Eye 0.480  +0.025 /   0.455       0.960              
+            Wear Ring                     -0.000                                    
+            Stages 2-8 Impeller Hub 0.420 +0.020 /   0.400       0.840              
+            Wear Rings                    -0.000                                    
+                                                                                    
+            Interstage Center 0.360       +0.020 /   0.340       0.720              
+            Bushing                       -0.000                                    
+            Balance Drum / Throttle 0.320 +0.015 /   0.305       0.580              
+            Bushing                       -0.000                                    
+                                                                                    
+            DE / NDE Journal  0.165       ± 0.012    0.150       0.230              
+            Bearing Oil Clearance                                                   
+            Tilting-Pad Thrust Axial 0.305 ± 0.025   0.255       0.380              
+            Float                                                                   
+            Total Shaft TIR Runout 0.010  Max 0.015  0.000       0.025              
+            (V-Block)                                                               
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+     Meridian Refinery Rotating Equipment Manual REM-P402 | 3. Overhaul Clearances, Bolt Torques & Alignment
+                                                                         Tolerances | 6
+                                                                                    
+                                                                                    
+           Table 6: Table 3.2: Fastener Torque & Laser Shaft Alignment Acceptance Criteria
+                                                                                    
+            Joint / Alignment  Fastener /  Target     Tolerance Lubricant /         
+            Check              Method      Value                Condition           
+            Main Barrel Cover Studs M64x4 B7 / 84.5 MPa ± 1.5 MPa Nickel Anti-      
+            (16x)              Hydraulic                        Seize k=0.14        
+            Inner Casing Split-Line M30x3.5 B16 / 1420 N.m ± 35 N.m Moly Paste      
+            Bolts              Torque                           k=0.12              
+                                                                                    
+            Coupling Hub Taper Hydraulic Pull- 1.85 mm ± 0.05 mm Dry Degreased      
+            Draw               Up                               Taper               
+            Cold Laser Offset  Dual-Beam   -0.18 mm   ± 0.02 mm Thermal Growth      
+            (Vertical)         Laser                            Target              
+            Cold Laser Angularity Dual-Beam 0.02      Max 0.04  Hot Check at        
+                               Laser       mm/100mm             282 degC            
+                                                                                    
+           Table 7: Table 3.3: Commissioning Hydrotest & API-610 Run-In Acceptance Criteria
+                                                                                    
+                                                  Acceptance Thresholds             
+            Verification Test  Standard                                             
+                                          Target Limit Hold    Pass Condition       
+                                                    Duration                        
+            Casing Hydrostatic Test API 610 8.3 26.25 MPa(g) 30 min Zero weeping or 
+                                                               distortion           
+            4-Hour Mechanical Run API 610 8.3.4 3572 RPM 240 min Bearing delta-T <  
+            Test                                               28 degC              
+                                                                                    
+            Unfiltered Bearing ISO 10816-7 <= 2.3 mm/s Continuous Zone A smooth     
+            Velocity                      RMS                  spectrum             
+            NPSH3 Cavitation   HI 14.6    5.9 m at BEP 15 min  Head drop <=         
+            Suppression                                        3.0%                 
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    

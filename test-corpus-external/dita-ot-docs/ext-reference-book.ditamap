@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE bookmap PUBLIC "-//OASIS//DTD DITA BookMap//EN" "bookmap.dtd">
+<bookmap xml:lang="en-US">
+  <title>DITA Open Toolkit Reference &amp; Parameters <keyword keyref="release"/></title>
+  <bookmeta>
+    <prodinfo>
+      <prodname>DITA Open Toolkit</prodname>
+      <vrmlist>
+        <vrm version="4.4.2"/>
+      </vrmlist>
+    </prodinfo>
+  </bookmeta>
+  <frontmatter>
+    <booklists>
+      <toc/>
+    </booklists>
+  </frontmatter>
+  <part keyref="parameters">
+    <chapter href="parameters/parameters.ditamap" format="ditamap"/>
+  </part>
+  <part keyref="reference">
+    <chapter href="reference/reference.ditamap" format="ditamap"/>
+  </part>
+  <backmatter>
+    <mapref href="resources/common-resources.ditamap" processing-role="resource-only"/>
+  </backmatter>
+</bookmap>

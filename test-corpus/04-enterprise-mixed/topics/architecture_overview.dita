@@ -17,7 +17,7 @@
     </section>
     <section id="sec-layer-summary">
       <title>1.2 Associated File (/AF) Layer Inventory &amp; Multi-Column Notes</title>
-      <p>Every compliant PDF/A-3 output embeds four logical layers inside the Document Catalog <codeph>/AF</codeph> array with explicit ISO 19005-3 <codeph>/AFRelationship</codeph> entries<fn id="fn-iso-af">ISO 19005-3:2012 Section 6.8 requires every EmbeddedFile stream referenced in /AF to carry an explicit /AFRelationship key (/Alternative, /Data, /Source, or /Supplement) and valid MIME /Subtype.</fn>:</p>
+      <p>Every compliant PDF/A-3 output embeds four logical layers inside the Document Catalog <codeph>/AF</codeph> array with explicit ISO 19005-3 <codeph>/AFRelationship</codeph> entries<fn>ISO 19005-3:2012 Section 6.8 requires every EmbeddedFile stream referenced in /AF to carry an explicit /AFRelationship key (/Alternative, /Data, /Source, or /Supplement) and valid MIME /Subtype.</fn>:</p>
       <table id="tbl-af-inventory" frame="all" colsep="1" rowsep="1">
         <title>Table 1.1: PDF/A-3 Document Catalog Associated File Specification</title>
         <tgroup cols="5">

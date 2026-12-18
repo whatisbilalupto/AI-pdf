@@ -1,0 +1,470 @@
+[
+  {
+    "id": "Q01",
+    "corpus": "01-simple-narrative",
+    "pdf": "out/01-simple-narrative/policy.pdf",
+    "category": "policy_rule",
+    "question": "What are the exact four deterministic terminal states emitted by the verification state machine?",
+    "expected_answer": "TRUSTED, REJECTED, TRUST_REVOKED, CONTROLLED_FALLBACK",
+    "required_tokens": ["TRUSTED", "REJECTED", "TRUST_REVOKED", "CONTROLLED_FALLBACK"]
+  },
+  {
+    "id": "Q02",
+    "corpus": "01-simple-narrative",
+    "pdf": "out/01-simple-narrative/policy.pdf",
+    "category": "key_lifecycle",
+    "question": "Within how many hours must production root signing keys rotate upon suspected compromise, and within how many minutes must revoked key_id entries propagate?",
+    "expected_answer": "4 hours and 15 minutes",
+    "required_tokens": ["4", "15"]
+  },
+  {
+    "id": "Q03",
+    "corpus": "01-simple-narrative",
+    "pdf": "out/01-simple-narrative/policy.pdf",
+    "category": "audit_retention",
+    "question": "For how many years must verification gateway audit logs be retained?",
+    "expected_answer": "seven years (7 years)",
+    "required_tokens": ["7|seven"]
+  },
+  {
+    "id": "Q04",
+    "corpus": "01-simple-narrative",
+    "pdf": "out/01-simple-narrative/policy.pdf",
+    "category": "key_lifecycle",
+    "question": "Every how many days do production root signing keys undergo routine scheduled rotation?",
+    "expected_answer": "365 days",
+    "required_tokens": ["365"]
+  },
+  {
+    "id": "Q05",
+    "corpus": "01-simple-narrative",
+    "pdf": "out/01-simple-narrative/policy.pdf",
+    "category": "policy_rule",
+    "question": "What three-stage enforcement pipeline MUST ingestion gateways enforce according to the IMPORTANT callout?",
+    "expected_answer": "VERIFY -> TRUST -> LLM INGEST",
+    "required_tokens": ["VERIFY", "TRUST", "LLM INGEST"]
+  },
+  {
+    "id": "Q06",
+    "corpus": "01-simple-narrative",
+    "pdf": "out/01-simple-narrative/policy.pdf",
+    "category": "cryptography",
+    "question": "What hash algorithm and key encoding format produce the key_id identifier for signing key pairs?",
+    "expected_answer": "SHA-256 digest of their SPKI public key",
+    "required_tokens": ["SHA-256", "SPKI"]
+  },
+  {
+    "id": "Q07",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "table_multirow_header",
+    "question": "In Table 1.1, what is the Rated BEP volumetric flow rate (in m3/h) and discharge pressure (in MPa(g)) for P-402A/B?",
+    "expected_answer": "340.0 ± 3.5 m3/h and 15.20 ± 0.10 MPa(g)",
+    "required_tokens": ["340.0", "15.20"]
+  },
+  {
+    "id": "Q08",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "table_multirow_header",
+    "question": "In Table 1.1, what is the Differential Head (in m) under Minimum Flow versus Max Runout operating conditions?",
+    "expected_answer": "1892 ± 14 m at Minimum Flow and 1492 ± 12 m at Max Runout",
+    "required_tokens": ["1892", "1492"]
+  },
+  {
+    "id": "Q09",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "table_multirow_header",
+    "question": "In Table 1.1, what is the Pumping Fluid Temperature (degC) and Hydraulic Efficiency (%) at Rated BEP?",
+    "expected_answer": "282.5 ± 3.0 degC and 81.7 ± 0.8 %",
+    "required_tokens": ["282.5", "81.7"]
+  },
+  {
+    "id": "Q10",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "table_multirow_header",
+    "question": "In Table 1.2, what are the Discharge DN150 ANSI 1500 Fz Vertical Max force limit (N) and Mz Torsional Max moment limit (N.m)?",
+    "expected_answer": "3890 ± 80 N and 1730 ± 40 N.m",
+    "required_tokens": ["3890", "1730"]
+  },
+  {
+    "id": "Q11",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "table_interlock",
+    "question": "In Table 2.1, what is the Tag ID and SIS Trip (2oo3) threshold for the Non-Drive-End Thrust Active Pad temperature?",
+    "expected_answer": "TI-4026NDE with SIS Trip 110.0 (HH) degC",
+    "required_tokens": ["TI-4026NDE", "110.0"]
+  },
+  {
+    "id": "Q12",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "table_interlock",
+    "question": "In Table 2.1, what Tag ID monitors Plan 53B Barrier Bladder Pressure, and what are its DCS Alarm and SIS Trip (2oo3) values in MPa(g)?",
+    "expected_answer": "PI-4031 with 1.65 (L) DCS Alarm and 1.50 (LL) SIS Trip",
+    "required_tokens": ["PI-4031", "1.65", "1.50"]
+  },
+  {
+    "id": "Q13",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "callout_warning",
+    "question": "According to the WARNING below Table 2.1, operating below 98.5 m3/h on interlock FI-4022 for longer than how many seconds induces recirculation cavitation?",
+    "expected_answer": "45 seconds",
+    "required_tokens": ["45"]
+  },
+  {
+    "id": "Q14",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "table_multirow_header",
+    "question": "In Table 2.2, what are the Design Target (in mL/h) and Deviation Action for Primary Seal Face Leakage?",
+    "expected_answer": "1.2 mL/h and Schedule cartridge swap",
+    "required_tokens": ["1.2", "Schedule cartridge swap"]
+  },
+  {
+    "id": "Q15",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "table_clearance",
+    "question": "In Table 3.1, what is the Design Nominal and Max Wear Reject diametral clearance (in mm) for the Balance Drum / Throttle Bushing?",
+    "expected_answer": "0.320 mm nominal and 0.580 mm max wear reject",
+    "required_tokens": ["0.320", "0.580"]
+  },
+  {
+    "id": "Q16",
+    "corpus": "02-complex-tables",
+    "pdf": "out/02-complex-tables/manual.pdf",
+    "category": "table_torque",
+    "question": "In Table 3.2, what is the Target Value for Main Barrel Cover Studs (16x) and Inner Casing Split-Line Bolts?",
+    "expected_answer": "84.5 MPa and 1420 N.m",
+    "required_tokens": ["84.5", "1420"]
+  },
+  {
+    "id": "Q17",
+    "corpus": "03-figures-footnotes",
+    "pdf": "out/03-figures-footnotes/compliance.pdf",
+    "category": "footnote_binding",
+    "question": "According to the footnote on Service Credits, what is the maximum percentage of total committed annual platform fees that aggregate Service Credits may reach within any single fiscal quarter?",
+    "expected_answer": "35%",
+    "required_tokens": ["35%"]
+  },
+  {
+    "id": "Q18",
+    "corpus": "03-figures-footnotes",
+    "pdf": "out/03-figures-footnotes/compliance.pdf",
+    "category": "footnote_binding",
+    "question": "Which Data Processing Addendum identifier is required in the footnote governing the EUR 12,500,000 Super-Cap floor, and what FIPS certification level must HSM partitions maintain?",
+    "expected_answer": "DPA-2027-REV3 and FIPS 140-3 Level 3",
+    "required_tokens": ["DPA-2027-REV3", "FIPS 140-3"]
+  },
+  {
+    "id": "Q19",
+    "corpus": "03-figures-footnotes",
+    "pdf": "out/03-figures-footnotes/compliance.pdf",
+    "category": "figure_caption",
+    "question": "What is the exact visible caption title of Figure 1.1 in Section 1.2?",
+    "expected_answer": "Figure 1.1: Dual-Custody Regulatory Evidence Escrow & Verification Flow",
+    "required_tokens": ["Dual-Custody Regulatory Evidence Escrow", "Verification Flow"]
+  },
+  {
+    "id": "Q20",
+    "corpus": "03-figures-footnotes",
+    "pdf": "out/03-figures-footnotes/compliance.pdf",
+    "category": "figure_caption",
+    "question": "What is the exact visible caption title of Figure 2.1 in Section 2.1?",
+    "expected_answer": "Figure 2.1: Contractual Liability Escalation Waterfall Across Claim Categories",
+    "required_tokens": ["Contractual Liability Escalation Waterfall", "Claim Categories"]
+  },
+  {
+    "id": "Q21",
+    "corpus": "03-figures-footnotes",
+    "pdf": "out/03-figures-footnotes/compliance.pdf",
+    "category": "sla_credit",
+    "question": "Under Section 1.1, what Service Credit percentage applies when Monthly Uptime is between 99.00% and 99.89%, versus below 99.00%?",
+    "expected_answer": "25% between 99.00% and 99.89%, and 50% below 99.00%",
+    "required_tokens": ["25%", "50%"]
+  },
+  {
+    "id": "Q22",
+    "corpus": "03-figures-footnotes",
+    "pdf": "out/03-figures-footnotes/compliance.pdf",
+    "category": "footnote_binding",
+    "question": "According to the footnote defining Monthly Uptime Percentage exclusions, at least how many calendar days advance notice are required for Scheduled Maintenance Windows and after how many consecutive hours are Force Majeure outages excluded?",
+    "expected_answer": "14 calendar days and 72 consecutive hours",
+    "required_tokens": ["14", "72"]
+  },
+  {
+    "id": "Q23",
+    "corpus": "03-figures-footnotes",
+    "pdf": "out/03-figures-footnotes/compliance.pdf",
+    "category": "data_residency",
+    "question": "What encryption cipher and two exclusive HSM cluster locations are mandated for Customer Content in Section 3.1?",
+    "expected_answer": "AES-256-GCM in Frankfurt (eu-central-1) and Zurich (eu-zurich-1)",
+    "required_tokens": ["AES-256-GCM", "eu-central-1", "eu-zurich-1"]
+  },
+  {
+    "id": "Q24",
+    "corpus": "03-figures-footnotes",
+    "pdf": "out/03-figures-footnotes/compliance.pdf",
+    "category": "footnote_binding",
+    "question": "Within how many hours must Provider notify Customer's CISO of a confirmed Security Incident, and what calendar-day notice period applies before onboarding a new Material Subprocessor?",
+    "expected_answer": "24 hours (twenty-four hours) and 45 calendar days",
+    "required_tokens": ["24|twenty-four", "45|forty-five"]
+  },
+  {
+    "id": "Q25",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "table_af_spec",
+    "question": "In Table 1.1, what /AFRelationship value and MIME media type are assigned to canonical-ai.md versus integrity-record.sig?",
+    "expected_answer": "canonical-ai.md uses /Alternative with text/markdown; integrity-record.sig uses /Data with application/octet-stream",
+    "required_tokens": ["/Alternative", "text/markdown", "application/octet-stream|octet-stream"]
+  },
+  {
+    "id": "Q26",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "table_threat_matrix",
+    "question": "In Table 3.1, what is the terminal verdict for Challenge 2 when a numeric value in canonical-ai.md is altered and the hash is recomputed?",
+    "expected_answer": "TRUST_REVOKED",
+    "required_tokens": ["TRUST_REVOKED"]
+  },
+  {
+    "id": "Q27",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "table_slo",
+    "question": "In Table 5.1, what is the Nominal SLO and Hard Ceiling for Gateway Verification Latency (p95) in ms?",
+    "expected_answer": "<= 450 ms nominal SLO and 1000 ms hard ceiling",
+    "required_tokens": ["450", "1000"]
+  },
+  {
+    "id": "Q28",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "table_params",
+    "question": "In Table 2.1, what resolution priority numbers are assigned to ai.trust.private.key versus AI_TRUST_PRIVATE_KEY?",
+    "expected_answer": "1 (CLI Override) and 2 (Env Secret)",
+    "required_tokens": ["1", "2"]
+  },
+  {
+    "id": "Q29",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "table_error_codes",
+    "question": "In Table 4.2, which error codes indicate Missing /AF catalog array or attachment versus Ed25519 signature invalid on integrity-record?",
+    "expected_answer": "AIT-E101 and AIT-E202",
+    "required_tokens": ["AIT-E101", "AIT-E202"]
+  },
+  {
+    "id": "Q30",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "table_telemetry",
+    "question": "In Table 5.2, what trigger threshold and severity apply to Prometheus counter ai_trust_rejected_total?",
+    "expected_answer": ">= 3 events / 10 min and SEV-2 High",
+    "required_tokens": ["3", "10", "SEV-2"]
+  },
+  {
+    "id": "Q31",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "api_contract",
+    "question": "In Section 2.4, what HTTP status code and Problem Details RFC standard are used when verification fails at POST /v1/verify-pdf?",
+    "expected_answer": "HTTP 403 and RFC 9457",
+    "required_tokens": ["403", "9457"]
+  },
+  {
+    "id": "Q32",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "table_crypto",
+    "question": "In Table 3.2, what exact output size in bytes and bits is specified for SHA-256 Content Digests and Ed25519 Document Signatures?",
+    "expected_answer": "SHA-256 is 32 bytes (256-bit) and Ed25519 signature is 64 bytes (512-bit)",
+    "required_tokens": ["32", "256-bit", "64", "512-bit"]
+  },
+  {
+    "id": "Q33",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "footnote_binding",
+    "question": "According to Footnote 1, which ISO 19005-3:2012 section requires /AF streams to carry explicit /AFRelationship keys?",
+    "expected_answer": "ISO 19005-3:2012 Section 6.8",
+    "required_tokens": ["19005-3", "6.8"]
+  },
+  {
+    "id": "Q34",
+    "corpus": "04-enterprise-mixed",
+    "pdf": "out/04-enterprise-mixed/spec.pdf",
+    "category": "figure_caption",
+    "question": "What are the exact visible caption titles of Figure 1.1 and Figure 4.1 in the Enterprise Technical Specification?",
+    "expected_answer": "Figure 1.1: Four-Layer PDF/A-3 Associated File Packaging Architecture and Figure 4.1: Deterministic VERIFY -> TRUST -> LLM INGEST Gateway State Machine",
+    "required_tokens": ["Four-Layer PDF/A-3 Associated File Packaging Architecture", "Gateway State Machine"]
+  },
+  {
+    "id": "Q35",
+    "corpus": "05-ditaot-userguide",
+    "pdf": "out/05-ditaot-userguide/ext-userguide-book.pdf",
+    "category": "external_requirements",
+    "question": "What minimum Java version is DITA-OT 4.4 designed to run on?",
+    "expected_answer": "Java version 17 or later",
+    "required_tokens": ["17"]
+  },
+  {
+    "id": "Q36",
+    "corpus": "05-ditaot-userguide",
+    "pdf": "out/05-ditaot-userguide/ext-userguide-book.pdf",
+    "category": "external_release_notes",
+    "question": "What release date is listed for DITA-OT 4.4.2, and which JSON logging command-line option was introduced in DITA-OT 4.4?",
+    "expected_answer": "November 14, 2026 and --logger=json",
+    "required_tokens": ["November 14, 2026", "logger=json|json"]
+  },
+  {
+    "id": "Q37",
+    "corpus": "05-ditaot-userguide",
+    "pdf": "out/05-ditaot-userguide/ext-userguide-book.pdf",
+    "category": "external_table",
+    "question": "In the Eclipse help output formats table, which file is the Control file for the Eclipse plug-in and which is the Table of contents?",
+    "expected_answer": "plugin.xml and mapname.xml",
+    "required_tokens": ["plugin.xml", "mapname.xml"]
+  },
+  {
+    "id": "Q38",
+    "corpus": "05-ditaot-userguide",
+    "pdf": "out/05-ditaot-userguide/ext-userguide-book.pdf",
+    "category": "external_table",
+    "question": "In the HTML Help output table, what four generated files (`mapname.*`) are listed, including the Compiled HTML Help file?",
+    "expected_answer": "mapname.hhc, mapname.hhk, mapname.hhp, mapname.chm",
+    "required_tokens": ["mapname.hhc", "mapname.hhp", "mapname.chm"]
+  },
+  {
+    "id": "Q39",
+    "corpus": "05-ditaot-userguide",
+    "pdf": "out/05-ditaot-userguide/ext-userguide-book.pdf",
+    "category": "external_table",
+    "question": "In the Plug-in version entry structure table for publishing to the registry, which four keys have Mandatory equal to yes?",
+    "expected_answer": "name, vers, deps, url",
+    "required_tokens": ["name", "vers", "deps", "url"]
+  },
+  {
+    "id": "Q40",
+    "corpus": "05-ditaot-userguide",
+    "pdf": "out/05-ditaot-userguide/ext-userguide-book.pdf",
+    "category": "external_table",
+    "question": "In the Plug-in registry dependency structure table, what single dependency is documented as the only mandatory plug-in dependency defining the supported DITA-OT platform?",
+    "expected_answer": "org.dita.base",
+    "required_tokens": ["org.dita.base"]
+  },
+  {
+    "id": "Q41",
+    "corpus": "05-ditaot-userguide",
+    "pdf": "out/05-ditaot-userguide/ext-userguide-book.pdf",
+    "category": "external_table",
+    "question": "In the DITA-OT error messages table, what are the severity levels of DOTA001F and DOTJ005F?",
+    "expected_answer": "Fatal for both DOTA001F and DOTJ005F",
+    "required_tokens": ["DOTA001F", "DOTJ005F", "Fatal"]
+  },
+  {
+    "id": "Q42",
+    "corpus": "05-ditaot-userguide",
+    "pdf": "out/05-ditaot-userguide/ext-userguide-book.pdf",
+    "category": "external_deprecation",
+    "question": "Which PDF2 parameter was marked deprecated in DITA-OT 4.4 and which parameter replaces it?",
+    "expected_answer": "outputFile.base is deprecated; use args.output.base instead",
+    "required_tokens": ["outputFile.base", "args.output.base"]
+  },
+  {
+    "id": "Q43",
+    "corpus": "05-ditaot-userguide",
+    "pdf": "out/05-ditaot-userguide/ext-userguide-book.pdf",
+    "category": "external_dependencies",
+    "question": "According to the prerequisite software section, what versions of Apache Ant, Saxon, and Apache FOP ship with DITA-OT?",
+    "expected_answer": "Apache Ant 1.10.15, Saxon 12.9, Apache FOP 2.11",
+    "required_tokens": ["1.10.15", "12.9", "2.11"]
+  },
+  {
+    "id": "Q44",
+    "corpus": "06-ditaot-reference",
+    "pdf": "out/06-ditaot-reference/ext-reference-book.pdf",
+    "category": "external_params",
+    "question": "For the PDF parameter args.chapter.layout, what two values are allowed and which is the default?",
+    "expected_answer": "MINITOC and BASIC; default is MINITOC",
+    "required_tokens": ["MINITOC", "BASIC"]
+  },
+  {
+    "id": "Q45",
+    "corpus": "06-ditaot-reference",
+    "pdf": "out/06-ditaot-reference/ext-reference-book.pdf",
+    "category": "external_params",
+    "question": "For the common parameter store-type, what two values are allowed and which is the default?",
+    "expected_answer": "file and memory; default is file",
+    "required_tokens": ["file", "memory"]
+  },
+  {
+    "id": "Q46",
+    "corpus": "06-ditaot-reference",
+    "pdf": "out/06-ditaot-reference/ext-reference-book.pdf",
+    "category": "external_params",
+    "question": "What does clean.temp control, what are its allowed values, and what is its default value?",
+    "expected_answer": "Whether temporary files are deleted after a build; yes and no; default is yes",
+    "required_tokens": ["temporary", "yes", "no"]
+  },
+  {
+    "id": "Q47",
+    "corpus": "06-ditaot-reference",
+    "pdf": "out/06-ditaot-reference/ext-reference-book.pdf",
+    "category": "external_params",
+    "question": "What default language code is used by default.language when xml:lang is omitted, and what standard governs the allowed values?",
+    "expected_answer": "en and IETF BCP 47",
+    "required_tokens": ["en", "BCP 47"]
+  },
+  {
+    "id": "Q48",
+    "corpus": "06-ditaot-reference",
+    "pdf": "out/06-ditaot-reference/ext-reference-book.pdf",
+    "category": "external_table",
+    "question": "In the gen-list pre-processing table, what list file property corresponds to conref.list and what list file corresponds to imagefile?",
+    "expected_answer": "conreffile corresponds to conref.list and imagefile corresponds to image.list",
+    "required_tokens": ["conreffile", "image.list"]
+  },
+  {
+    "id": "Q49",
+    "corpus": "06-ditaot-reference",
+    "pdf": "out/06-ditaot-reference/ext-reference-book.pdf",
+    "category": "external_preprocess",
+    "question": "As of which DITA-OT version were the move-meta-entries and mappull pre-processing steps merged?",
+    "expected_answer": "DITA-OT 2.2",
+    "required_tokens": ["2.2"]
+  },
+  {
+    "id": "Q50",
+    "corpus": "06-ditaot-reference",
+    "pdf": "out/06-ditaot-reference/ext-reference-book.pdf",
+    "category": "external_diagnostics",
+    "question": "Under Implementation-dependent features, which warning is thrown for duplicate prop rules in DITAVAL filtering and which error for invalid URI references in href?",
+    "expected_answer": "DOTJ007W and DOTJ054E",
+    "required_tokens": ["DOTJ007W", "DOTJ054E"]
+  },
+  {
+    "id": "Q51",
+    "corpus": "06-ditaot-reference",
+    "pdf": "out/06-ditaot-reference/ext-reference-book.pdf",
+    "category": "external_dita20",
+    "question": "In DITA 2.0 preview support, which attribute replaces the DITA 1.x domains attribute and what was DITAVAL outputclass renamed to?",
+    "expected_answer": "specializations and add-outputclass",
+    "required_tokens": ["specializations", "add-outputclass"]
+  },
+  {
+    "id": "Q52",
+    "corpus": "06-ditaot-reference",
+    "pdf": "out/06-ditaot-reference/ext-reference-book.pdf",
+    "category": "external_coderef",
+    "question": "As of DITA-OT 4.0, what did the default character set for coderef targets change to, replacing the system default encoding?",
+    "expected_answer": "UTF-8",
+    "required_tokens": ["UTF-8"]
+  }
+]

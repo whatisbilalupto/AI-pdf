@@ -7,7 +7,7 @@
     <section id="sec-general-cap">
       <title>2.1 Standard Liability Cap and Super-Cap Exceptions</title>
       <p>Except for Super-Cap Claims, each party's aggregate cumulative liability arising out of or related to this Agreement shall not exceed 1.5x the fees actually paid by Customer during the twelve (12) months immediately preceding the first event giving rise to liability<fn id="fn-general-cap">Under German and French statutory mandatory law, nothing in this Clause limits liability for gross negligence (grobe Fahrlaessigkeit), willful misconduct, or bodily injury.</fn>.</p>
-      <p>For Data Breach and Regulatory Fine Super-Cap Claims under GDPR Article 83 and EU DORA Article 28, Provider's aggregate liability increases to 3.0x trailing twelve-month fees or EUR 12,500,000, whichever is greater<fn id="fn-supercap-floor">The EUR 12,500,000 absolute floor applies strictly to Production Tier-0 Sovereign workloads covered by an executed Data Processing Addendum (DPA-2027-REV3).</fn>.</p>
+      <p>For Data Breach and Regulatory Fine Super-Cap Claims under GDPR Article 83 and EU DORA Article 28, Provider's aggregate liability increases to 3.0x trailing twelve-month fees or EUR 12,500,000, whichever is greater<fn>The EUR 12,500,000 absolute floor applies strictly to Production Tier-0 Sovereign workloads covered by an executed Data Processing Addendum (DPA-2027-REV3).</fn>.</p>
       <fig id="fig-liability-tiers">
         <title>Figure 2.1: Contractual Liability Escalation Waterfall Across Claim Categories</title>
         <image href="../images/liability_waterfall.png" placement="break" width="5.2in">

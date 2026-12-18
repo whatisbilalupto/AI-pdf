@@ -6,11 +6,11 @@
   <body>
     <section id="sec-residency">
       <title>3.1 Jurisdictional Data Pinning</title>
-      <p>All Customer Content, derived embeddings, and audit logs MUST remain encrypted at rest using AES-256-GCM Customer-Managed Keys (CMK) hosted exclusively within Frankfurt (eu-central-1) and Zurich (eu-zurich-1) HSM clusters<fn id="fn-hsm-cert">All HSM partitions MUST maintain active FIPS 140-3 Level 3 and Common Criteria EAL4+ certification throughout the Subscription Term.</fn>. Cross-border replication outside the European Economic Area (EEA) or Switzerland is strictly prohibited without prior signed authorization.</p>
+      <p>All Customer Content, derived embeddings, and audit logs MUST remain encrypted at rest using AES-256-GCM Customer-Managed Keys (CMK) hosted exclusively within Frankfurt (eu-central-1) and Zurich (eu-zurich-1) HSM clusters<fn>All HSM partitions MUST maintain active FIPS 140-3 Level 3 and Common Criteria EAL4+ certification throughout the Subscription Term.</fn>. Cross-border replication outside the European Economic Area (EEA) or Switzerland is strictly prohibited without prior signed authorization.</p>
     </section>
     <section id="sec-breach">
       <title>3.2 Incident Notification &amp; Subprocessor Objection</title>
-      <p>Provider shall notify Customer's Chief Information Security Officer within twenty-four (24) hours<fn id="fn-breach-clock">The 24-hour notification clock commences upon confirmed unauthorized access or reasonable suspicion by Provider's SOC triage lead, enabling Customer to meet the 72-hour GDPR Article 33 supervisory filing deadline.</fn> of confirming any Security Incident impacting Customer Content. Provider MUST give at least forty-five (45) calendar days' advance written notice before onboarding any new Material Subprocessor, during which Customer may terminate affected workloads without early termination penalty.</p>
+      <p>Provider shall notify Customer's Chief Information Security Officer within twenty-four (24) hours<fn>The 24-hour notification clock commences upon confirmed unauthorized access or reasonable suspicion by Provider's SOC triage lead, enabling Customer to meet the 72-hour GDPR Article 33 supervisory filing deadline.</fn> of confirming any Security Incident impacting Customer Content. Provider MUST give at least forty-five (45) calendar days' advance written notice before onboarding any new Material Subprocessor, during which Customer may terminate affected workloads without early termination penalty.</p>
     </section>
   </body>
 </topic>

@@ -1,0 +1,44 @@
+{
+  "01-simple-narrative": {
+    "pdf_total_bytes": 62023,
+    "base_pdf_bytes": 65004,
+    "pdfbox_control_bytes": 59668,
+    "build_embed_latency_ms": 865.58,
+    "legacy_jvm_verify_ms": 840.22
+  },
+  "02-complex-tables": {
+    "pdf_total_bytes": 85446,
+    "base_pdf_bytes": 87295,
+    "pdfbox_control_bytes": 80815,
+    "build_embed_latency_ms": 841.61,
+    "legacy_jvm_verify_ms": 963.64
+  },
+  "03-figures-footnotes": {
+    "pdf_total_bytes": 192119,
+    "base_pdf_bytes": 196135,
+    "pdfbox_control_bytes": 188253,
+    "build_embed_latency_ms": 680.41,
+    "legacy_jvm_verify_ms": 738.78
+  },
+  "04-enterprise-mixed": {
+    "pdf_total_bytes": 271524,
+    "base_pdf_bytes": 273902,
+    "pdfbox_control_bytes": 262753,
+    "build_embed_latency_ms": 714.51,
+    "legacy_jvm_verify_ms": 1005.72
+  },
+  "05-ditaot-userguide": {
+    "pdf_total_bytes": 1012263,
+    "base_pdf_bytes": 1157121,
+    "pdfbox_control_bytes": 919033,
+    "build_embed_latency_ms": 1538.36,
+    "legacy_jvm_verify_ms": 3626.04
+  },
+  "06-ditaot-reference": {
+    "pdf_total_bytes": 832147,
+    "base_pdf_bytes": 990602,
+    "pdfbox_control_bytes": 778165,
+    "build_embed_latency_ms": 1555.89,
+    "legacy_jvm_verify_ms": 3233.71
+  }
+}

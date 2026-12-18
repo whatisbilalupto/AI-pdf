@@ -1,20 +1,25 @@
 package com.bilal.dita.aitrust;
 
-import com.fasterxml.jackson.core.util.DefaultIndenter;
-import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSFloat;
+import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSNumber;
+import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDDocumentNameDictionary;
 import org.apache.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDMetadata;
 import org.apache.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification;
 import org.apache.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile;
+import org.apache.pdfbox.pdmodel.graphics.PDXObject;
+import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.schema.DublinCoreSchema;
@@ -35,6 +40,7 @@ import org.bouncycastle.util.io.pem.PemWriter;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.StringReader;
 import java.io.StringWriter;
@@ -42,6 +48,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.security.Security;
@@ -49,6 +56,8 @@ import java.text.Normalizer;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -56,24 +65,29 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.TreeMap;
 
 /**
  * PDF/A-3 Associated Files (/AF) embedder for DITA-OT pdf-ai-trust.
- * Computes SHA-256 cross-layer bindings, signs integrity-record.json with Ed25519,
- * and embeds all four trust layers inside the PDF Document Catalog.
+ * Computes whole-PDF byte-stream sealing (excluding only integrity-record.json
+ * and integrity-record.sig raw streams), canonicalizes JSON per RFC 8785 (JCS),
+ * signs with Ed25519, sanitizes indirect BBox references for strict veraPDF
+ * PDF/A-3b compliance, and embeds all four layers inside the PDF Document Catalog.
  */
 public final class PdfAiTrustEmbedder {
 
     private static final String SCHEMA_VERSION = "1.0.0";
     private static final String CANONICAL_FORMAT = "text/markdown; variant=canonical-dita-v1";
+    private static final String SEALING_MODE = "whole-pdf-byterange-v1";
     private static final String VISIBLE_CANONICALIZER = "pdfbox-3.0.8:sort=true:nfkc:ws-collapse";
-
-    private static final ObjectMapper CANONICAL_MAPPER = new ObjectMapper()
-            .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
-    private static final ObjectWriter CANONICAL_WRITER = CANONICAL_MAPPER.writer(
-            new DefaultPrettyPrinter().withObjectIndenter(new DefaultIndenter("  ", "\n")));
+    private static final String ZERO_HEX_64 = "0".repeat(64);
+    private static final byte[] SIG_PLACEHOLDER =
+            "__PDF_AI_TRUST_ED25519_SIG_PLACEHOLDER_V1_0123456789ABCDEF012345".getBytes(StandardCharsets.US_ASCII);
 
     static {
+        if (SIG_PLACEHOLDER.length != 64) {
+            throw new IllegalStateException("SIG_PLACEHOLDER must be 64 bytes, got " + SIG_PLACEHOLDER.length);
+        }
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             Security.addProvider(new BouncyCastleProvider());
         }
@@ -123,43 +137,86 @@ public final class PdfAiTrustEmbedder {
         String issuerUrl = opts.getOrDefault("issuer-url", "");
         String cliPrivateKey = opts.getOrDefault("private-key", "");
         Path keysDir = Paths.get(opts.getOrDefault("keys-dir", "keys"));
-        String visibleNormalized = extractNormalizedVisibleText(inputPdf);
-        String visibleTextSha256 = sha256Hex(visibleNormalized.getBytes(StandardCharsets.UTF_8));
-        String canonicalLayerSha256 = sha256Hex(canonicalBytes);
 
-        byte[] manifestBytes = buildNegotiationManifestBytes();
+        String canonicalLayerSha256 = sha256Hex(canonicalBytes);
+        byte[] manifestBytes = buildNegotiationManifestJcsBytes();
         String manifestSha256 = sha256Hex(manifestBytes);
 
-        String bindingInput = visibleTextSha256 + canonicalLayerSha256 + manifestSha256;
-        String wholeDocBindingSha256 = sha256Hex(bindingInput.getBytes(StandardCharsets.UTF_8));
-
+        // Optional informational legacy visible-text digest if needed for audit comparison
         KeyMaterial keys = resolveSigningKeys(cliPrivateKey, keysDir);
         String keyId = sha256Hex(keys.publicSpkiDer);
+        String generatedUtc = DateTimeFormatter.ISO_INSTANT.format(
+                Instant.now().truncatedTo(ChronoUnit.SECONDS));
 
-        byte[] integrityRecordBytes = buildIntegrityRecordBytes(
+        byte[] placeholderRecordBytes = buildIntegrityRecordJcsBytes(
                 docId,
-                visibleTextSha256,
+                generatedUtc,
+                ZERO_HEX_64,
+                canonicalLayerSha256,
+                manifestSha256,
+                ZERO_HEX_64,
+                keyId,
+                issuerUrl
+        );
+
+        byte[] pdfBytes = renderContainerWithPlaceholders(
+                inputPdf,
+                docTitle,
+                canonicalBytes,
+                placeholderRecordBytes,
+                SIG_PLACEHOLDER,
+                manifestBytes
+        );
+
+        int recOffset = indexOfUnique(pdfBytes, placeholderRecordBytes, "integrity-record.json placeholder");
+        int sigOffset = indexOfUnique(pdfBytes, SIG_PLACEHOLDER, "integrity-record.sig placeholder");
+
+        String sealedPdfSha256 = sha256OutsideTwoRanges(
+                pdfBytes,
+                recOffset, placeholderRecordBytes.length,
+                sigOffset, SIG_PLACEHOLDER.length
+        );
+
+        String bindingInput = sealedPdfSha256 + canonicalLayerSha256 + manifestSha256;
+        String wholeDocBindingSha256 = sha256Hex(bindingInput.getBytes(StandardCharsets.UTF_8));
+
+        byte[] finalRecordBytes = buildIntegrityRecordJcsBytes(
+                docId,
+                generatedUtc,
+                sealedPdfSha256,
                 canonicalLayerSha256,
                 manifestSha256,
                 wholeDocBindingSha256,
                 keyId,
                 issuerUrl
         );
-        byte[] signatureBytes = signEd25519(keys.privateKey, integrityRecordBytes);
+        if (finalRecordBytes.length != placeholderRecordBytes.length) {
+            throw new IllegalStateException(
+                    "RFC 8785 JCS integrity record length changed after sealing: "
+                            + placeholderRecordBytes.length + " vs " + finalRecordBytes.length);
+        }
 
-        embedAssociatedFiles(
-                inputPdf,
-                outputPdf,
-                docTitle,
-                canonicalBytes,
-                integrityRecordBytes,
-                signatureBytes,
-                manifestBytes
-        );
+        byte[] signatureBytes = signEd25519(keys.privateKey, finalRecordBytes);
+        if (signatureBytes.length != 64) {
+            throw new IllegalStateException("Expected 64-byte Ed25519 signature, got " + signatureBytes.length);
+        }
 
-        System.out.println("[pdf-ai-trust] Embedded PDF/A-3 /AF layers -> " + outputPdf.toAbsolutePath());
-        System.out.println("[pdf-ai-trust] doc_id=" + docId + " key_id=" + keyId);
-        System.out.println("[pdf-ai-trust] visible_text_sha256=" + visibleTextSha256);
+        System.arraycopy(finalRecordBytes, 0, pdfBytes, recOffset, finalRecordBytes.length);
+        System.arraycopy(signatureBytes, 0, pdfBytes, sigOffset, signatureBytes.length);
+
+        Path absOut = outputPdf.toAbsolutePath();
+        Files.createDirectories(absOut.getParent());
+        Path tempOut = Files.createTempFile(absOut.getParent(), "pdf-ai-trust-", ".pdf");
+        try {
+            Files.write(tempOut, pdfBytes);
+            Files.move(tempOut, absOut, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(tempOut);
+        }
+
+        System.out.println("[pdf-ai-trust] Embedded & sealed PDF/A-3 /AF layers -> " + absOut);
+        System.out.println("[pdf-ai-trust] doc_id=" + docId + " key_id=" + keyId + " mode=" + SEALING_MODE);
+        System.out.println("[pdf-ai-trust] sealed_pdf_sha256=" + sealedPdfSha256);
         System.out.println("[pdf-ai-trust] canonical_layer_sha256=" + canonicalLayerSha256);
         System.out.println("[pdf-ai-trust] manifest_sha256=" + manifestSha256);
         System.out.println("[pdf-ai-trust] whole_document_binding_sha256=" + wholeDocBindingSha256);
@@ -179,125 +236,266 @@ public final class PdfAiTrustEmbedder {
             return "";
         }
         String nfkc = Normalizer.normalize(raw, Normalizer.Form.NFKC);
-        // Strip soft hyphens and zero-width formatting artifacts
         String cleaned = nfkc.replace("\u00AD", "").replace("\u200B", "").replace("\uFEFF", "");
         return cleaned.replaceAll("\\s+", " ").trim();
     }
 
-    private static byte[] buildNegotiationManifestBytes() throws Exception {
+    private static byte[] buildNegotiationManifestJcsBytes() {
         Map<String, Object> manifest = new LinkedHashMap<>();
         manifest.put("canonical_format", CANONICAL_FORMAT);
         manifest.put("fallback_policy", "REJECT_ON_MISMATCH");
         manifest.put("required_capabilities", List.of("gfm_tables", "bound_captions", "semantic_footnotes"));
         manifest.put("schema_version", SCHEMA_VERSION);
         manifest.put("supported_versions", List.of(SCHEMA_VERSION));
-        String json = CANONICAL_WRITER.writeValueAsString(manifest) + "\n";
-        return json.getBytes(StandardCharsets.UTF_8);
+        return rfc8785Canonicalize(manifest).getBytes(StandardCharsets.UTF_8);
     }
 
-    private static byte[] buildIntegrityRecordBytes(
+    private static byte[] buildIntegrityRecordJcsBytes(
             String docId,
-            String visibleSha,
+            String generatedUtc,
+            String sealedPdfSha256,
             String canonicalSha,
             String manifestSha,
             String wholeDocSha,
             String keyId,
             String issuerUrl
-    ) throws Exception {
+    ) {
         Map<String, Object> record = new LinkedHashMap<>();
         record.put("canonical_layer_sha256", canonicalSha);
         record.put("doc_id", docId);
-        record.put("generated_utc", DateTimeFormatter.ISO_INSTANT.format(Instant.now()));
+        record.put("generated_utc", generatedUtc);
         if (issuerUrl != null && !issuerUrl.isBlank()) {
             record.put("issuer_url", issuerUrl.trim());
         }
+        record.put("jcs_canonicalization", "RFC-8785");
         record.put("key_id", keyId);
         record.put("manifest_sha256", manifestSha);
         record.put("schema_version", SCHEMA_VERSION);
+        record.put("sealed_pdf_sha256", sealedPdfSha256);
+        record.put("sealing_mode", SEALING_MODE);
         record.put("signature_algorithm", "Ed25519");
         record.put("visible_text_canonicalizer", VISIBLE_CANONICALIZER);
-        record.put("visible_text_sha256", visibleSha);
         record.put("whole_document_binding_sha256", wholeDocSha);
-        String json = CANONICAL_WRITER.writeValueAsString(record) + "\n";
-        return json.getBytes(StandardCharsets.UTF_8);
+        return rfc8785Canonicalize(record).getBytes(StandardCharsets.UTF_8);
     }
 
-    private static void embedAssociatedFiles(
+    /**
+     * Strict RFC 8785 JSON Canonicalization Scheme (JCS) serializer.
+     * Sorts object keys by UTF-16 code units (Java String.compareTo), emits
+     * compact JSON without insignificant whitespace or trailing newline, and
+     * applies RFC 8785 Section 3.2.2.2 minimal string escaping.
+     */
+    public static String rfc8785Canonicalize(Object value) {
+        StringBuilder sb = new StringBuilder();
+        appendJcsValue(sb, value);
+        return sb.toString();
+    }
+
+    private static void appendJcsValue(StringBuilder sb, Object value) {
+        if (value == null) {
+            sb.append("null");
+        } else if (value instanceof Boolean) {
+            sb.append(((Boolean) value) ? "true" : "false");
+        } else if (value instanceof Integer || value instanceof Long) {
+            sb.append(value.toString());
+        } else if (value instanceof Number) {
+            double d = ((Number) value).doubleValue();
+            if (Double.isNaN(d) || Double.isInfinite(d)) {
+                throw new IllegalArgumentException("RFC 8785 forbids NaN/Infinity numbers");
+            }
+            if (d == 0.0) {
+                sb.append("0");
+            } else if (d == Math.rint(d) && Math.abs(d) < 9e15) {
+                sb.append((long) d);
+            } else {
+                sb.append(Double.toString(d));
+            }
+        } else if (value instanceof String) {
+            appendJcsString(sb, (String) value);
+        } else if (value instanceof Map<?, ?>) {
+            TreeMap<String, Object> sorted = new TreeMap<>();
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
+                sorted.put(String.valueOf(entry.getKey()), entry.getValue());
+            }
+            sb.append('{');
+            boolean first = true;
+            for (Map.Entry<String, Object> entry : sorted.entrySet()) {
+                if (!first) {
+                    sb.append(',');
+                }
+                first = false;
+                appendJcsString(sb, entry.getKey());
+                sb.append(':');
+                appendJcsValue(sb, entry.getValue());
+            }
+            sb.append('}');
+        } else if (value instanceof List<?>) {
+            sb.append('[');
+            boolean first = true;
+            for (Object item : (List<?>) value) {
+                if (!first) {
+                    sb.append(',');
+                }
+                first = false;
+                appendJcsValue(sb, item);
+            }
+            sb.append(']');
+        } else {
+            appendJcsString(sb, String.valueOf(value));
+        }
+    }
+
+    private static void appendJcsString(StringBuilder sb, String s) {
+        sb.append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            switch (ch) {
+                case '"' -> sb.append("\\\"");
+                case '\\' -> sb.append("\\\\");
+                case '\b' -> sb.append("\\b");
+                case '\f' -> sb.append("\\f");
+                case '\n' -> sb.append("\\n");
+                case '\r' -> sb.append("\\r");
+                case '\t' -> sb.append("\\t");
+                default -> {
+                    if (ch < 0x20) {
+                        sb.append(String.format("\\u%04x", (int) ch));
+                    } else {
+                        sb.append(ch);
+                    }
+                }
+            }
+        }
+        sb.append('"');
+    }
+
+    private static byte[] renderContainerWithPlaceholders(
             Path inputPdf,
-            Path outputPdf,
             String docTitle,
             byte[] canonicalBytes,
             byte[] integrityRecordBytes,
             byte[] signatureBytes,
             byte[] manifestBytes
     ) throws Exception {
-        Path tempOut = Files.createTempFile(outputPdf.toAbsolutePath().getParent(), "pdf-ai-trust-", ".pdf");
-        try {
-            try (PDDocument document = Loader.loadPDF(inputPdf.toFile())) {
-                if (document.getVersion() < 1.7f) {
-                    document.setVersion(1.7f);
-                }
-
-                PDDocumentCatalog catalog = document.getDocumentCatalog();
-                PDDocumentNameDictionary names = catalog.getNames();
-                if (names == null) {
-                    names = new PDDocumentNameDictionary(catalog);
-                }
-
-                PDEmbeddedFilesNameTreeNode efTree = names.getEmbeddedFiles();
-                Map<String, PDComplexFileSpecification> efMap = new LinkedHashMap<>();
-                if (efTree != null && efTree.getNames() != null) {
-                    efMap.putAll(efTree.getNames());
-                } else {
-                    efTree = new PDEmbeddedFilesNameTreeNode();
-                }
-
-                Calendar nowCal = Calendar.getInstance(TimeZone.getTimeZone(ZoneOffset.UTC));
-                COSArray afArray = new COSArray();
-
-                addAssociatedFile(document, efMap, afArray, "canonical-ai.md",
-                        "text/markdown", "Alternative", canonicalBytes, nowCal);
-                addAssociatedFile(document, efMap, afArray, "integrity-record.json",
-                        "application/json", "Data", integrityRecordBytes, nowCal);
-                addAssociatedFile(document, efMap, afArray, "integrity-record.sig",
-                        "application/octet-stream", "Data", signatureBytes, nowCal);
-                addAssociatedFile(document, efMap, afArray, "negotiation-manifest.json",
-                        "application/json", "Data", manifestBytes, nowCal);
-
-                efTree.setNames(efMap);
-                names.setEmbeddedFiles(efTree);
-                catalog.setNames(names);
-                catalog.getCOSObject().setItem(COSName.getPDFName("AF"), afArray);
-
-                // Ensure PDF/A-3b XMP identification metadata is present
-                XMPMetadata xmp = XMPMetadata.createXMPMetadata();
-                PDFAIdentificationSchema pdfaSchema = xmp.createAndAddPDFAIdentificationSchema();
-                pdfaSchema.setPart(3);
-                pdfaSchema.setConformance("B");
-
-                DublinCoreSchema dc = xmp.createAndAddDublinCoreSchema();
-                dc.setTitle(docTitle);
-                dc.addCreator("bilal");
-
-                XMPBasicSchema xmpBasic = xmp.createAndAddXMPBasicSchema();
-                xmpBasic.setCreatorTool("com.bilal.dita.pdf-ai-trust");
-                xmpBasic.setCreateDate(nowCal);
-                xmpBasic.setModifyDate(nowCal);
-
-                ByteArrayOutputStream xmpOut = new ByteArrayOutputStream();
-                new XmpSerializer().serialize(xmp, xmpOut, true);
-                PDMetadata metadata = new PDMetadata(document);
-                metadata.importXMPMetadata(xmpOut.toByteArray());
-                catalog.setMetadata(metadata);
-
-                document.save(tempOut.toFile());
+        try (PDDocument document = Loader.loadPDF(inputPdf.toFile())) {
+            if (document.getVersion() < 1.7f) {
+                document.setVersion(1.7f);
             }
 
-            Files.createDirectories(outputPdf.toAbsolutePath().getParent());
-            Files.move(tempOut, outputPdf, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } finally {
-            Files.deleteIfExists(tempOut);
+            // Ensure strict PDF/A-3b ISO 19005-3 clause 6.1.13 compliance:
+            // Apache FOP shares numeric page dimensions as indirect COSObjects on large multi-page PDFs,
+            // which violates BBox/Rect direct number constraints in veraPDF.
+            sanitizePdfA3Boxes(document);
+
+            PDDocumentCatalog catalog = document.getDocumentCatalog();
+            PDDocumentNameDictionary names = catalog.getNames();
+            if (names == null) {
+                names = new PDDocumentNameDictionary(catalog);
+            }
+
+            PDEmbeddedFilesNameTreeNode efTree = names.getEmbeddedFiles();
+            Map<String, PDComplexFileSpecification> efMap = new LinkedHashMap<>();
+            if (efTree != null && efTree.getNames() != null) {
+                efMap.putAll(efTree.getNames());
+            } else {
+                efTree = new PDEmbeddedFilesNameTreeNode();
+            }
+
+            Calendar nowCal = Calendar.getInstance(TimeZone.getTimeZone(ZoneOffset.UTC));
+            COSArray afArray = new COSArray();
+
+            addAssociatedFile(document, efMap, afArray, "canonical-ai.md",
+                    "text/markdown", "Alternative", canonicalBytes, nowCal, true);
+            addAssociatedFile(document, efMap, afArray, "integrity-record.json",
+                    "application/json", "Data", integrityRecordBytes, nowCal, false);
+            addAssociatedFile(document, efMap, afArray, "integrity-record.sig",
+                    "application/octet-stream", "Data", signatureBytes, nowCal, false);
+            addAssociatedFile(document, efMap, afArray, "negotiation-manifest.json",
+                    "application/json", "Data", manifestBytes, nowCal, true);
+
+            efTree.setNames(efMap);
+            names.setEmbeddedFiles(efTree);
+            catalog.setNames(names);
+            catalog.getCOSObject().setItem(COSName.getPDFName("AF"), afArray);
+
+            XMPMetadata xmp = XMPMetadata.createXMPMetadata();
+            PDFAIdentificationSchema pdfaSchema = xmp.createAndAddPDFAIdentificationSchema();
+            pdfaSchema.setPart(3);
+            pdfaSchema.setConformance("B");
+
+            DublinCoreSchema dc = xmp.createAndAddDublinCoreSchema();
+            dc.setTitle(docTitle);
+            dc.addCreator("bilal");
+
+            XMPBasicSchema xmpBasic = xmp.createAndAddXMPBasicSchema();
+            xmpBasic.setCreatorTool("com.bilal.dita.pdf-ai-trust");
+            xmpBasic.setCreateDate(nowCal);
+            xmpBasic.setModifyDate(nowCal);
+
+            ByteArrayOutputStream xmpOut = new ByteArrayOutputStream();
+            new XmpSerializer().serialize(xmp, xmpOut, true);
+            PDMetadata metadata = new PDMetadata(document);
+            metadata.importXMPMetadata(xmpOut.toByteArray());
+            catalog.setMetadata(metadata);
+
+            ByteArrayOutputStream pdfOut = new ByteArrayOutputStream();
+            document.save(pdfOut);
+            return pdfOut.toByteArray();
         }
+    }
+
+    private static void sanitizePdfA3Boxes(PDDocument document) throws IOException {
+        COSName[] pageBoxKeys = {
+                COSName.MEDIA_BOX,
+                COSName.CROP_BOX,
+                COSName.BLEED_BOX,
+                COSName.TRIM_BOX,
+                COSName.ART_BOX
+        };
+        for (PDPage page : document.getPages()) {
+            for (COSName key : pageBoxKeys) {
+                dereferenceArrayNumbers(page.getCOSObject(), key);
+            }
+            for (PDAnnotation annot : page.getAnnotations()) {
+                dereferenceArrayNumbers(annot.getCOSObject(), COSName.RECT);
+            }
+            PDResources resources = page.getResources();
+            if (resources != null) {
+                for (COSName name : resources.getXObjectNames()) {
+                    PDXObject xobj = resources.getXObject(name);
+                    if (xobj instanceof PDFormXObject form) {
+                        dereferenceArrayNumbers(form.getCOSObject(), COSName.BBOX);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void dereferenceArrayNumbers(org.apache.pdfbox.cos.COSDictionary dict, COSName key) {
+        if (dict == null || !dict.containsKey(key)) {
+            return;
+        }
+        COSBase base = dict.getDictionaryObject(key);
+        if (!(base instanceof COSArray arr)) {
+            return;
+        }
+        COSArray resolved = new COSArray();
+        resolved.setDirect(true);
+        for (int i = 0; i < arr.size(); i++) {
+            COSBase elem = arr.getObject(i);
+            while (elem instanceof COSObject indirect) {
+                elem = indirect.getObject();
+            }
+            if (elem instanceof COSNumber cn) {
+                // Convert unconditionally to fresh direct COSFloat so COSWriter never aliases shared indirect COSInteger keys
+                COSFloat fresh = new COSFloat(cn.floatValue());
+                fresh.setDirect(true);
+                resolved.add(fresh);
+            } else {
+                resolved.add(elem);
+            }
+        }
+        dict.setItem(key, resolved);
     }
 
     private static void addAssociatedFile(
@@ -308,14 +506,23 @@ public final class PdfAiTrustEmbedder {
             String mimeType,
             String afRelationship,
             byte[] content,
-            Calendar nowCal
+            Calendar nowCal,
+            boolean compress
     ) throws IOException {
         PDComplexFileSpecification fs = new PDComplexFileSpecification();
         fs.setFile(filename);
         fs.setFileUnicode(filename);
         fs.getCOSObject().setName(COSName.getPDFName("AFRelationship"), afRelationship);
 
-        PDEmbeddedFile ef = new PDEmbeddedFile(document, new ByteArrayInputStream(content));
+        PDEmbeddedFile ef;
+        if (compress) {
+            ef = new PDEmbeddedFile(document);
+            try (OutputStream os = ef.createOutputStream(COSName.FLATE_DECODE)) {
+                os.write(content);
+            }
+        } else {
+            ef = new PDEmbeddedFile(document, new ByteArrayInputStream(content));
+        }
         ef.setSubtype(mimeType);
         ef.setSize(content.length);
         ef.setCreationDate(nowCal);
@@ -325,6 +532,61 @@ public final class PdfAiTrustEmbedder {
 
         efMap.put(filename, fs);
         afArray.add(fs);
+    }
+
+    private static int indexOfUnique(byte[] haystack, byte[] needle, String label) {
+        List<Integer> matches = new ArrayList<>();
+        int limit = haystack.length - needle.length;
+        for (int i = 0; i <= limit; i++) {
+            if (haystack[i] != needle[0]) {
+                continue;
+            }
+            boolean match = true;
+            for (int j = 1; j < needle.length; j++) {
+                if (haystack[i + j] != needle[j]) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) {
+                matches.add(i);
+            }
+        }
+        if (matches.size() != 1) {
+            throw new IllegalStateException(
+                    "Expected exactly 1 occurrence of " + label + " in PDF bytes, found " + matches.size());
+        }
+        return matches.get(0);
+    }
+
+    private static String sha256OutsideTwoRanges(
+            byte[] data,
+            int off1, int len1,
+            int off2, int len2
+    ) throws Exception {
+        int aStart = off1;
+        int aEnd = off1 + len1;
+        int bStart = off2;
+        int bEnd = off2 + len2;
+        if (aStart > bStart) {
+            aStart = off2;
+            aEnd = off2 + len2;
+            bStart = off1;
+            bEnd = off1 + len1;
+        }
+        if (aEnd > bStart) {
+            throw new IllegalStateException("Excluded integrity stream byte ranges overlap");
+        }
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        md.update(data, 0, aStart);
+        md.update(data, aEnd, bStart - aEnd);
+        md.update(data, bEnd, data.length - bEnd);
+        byte[] digest = md.digest();
+        StringBuilder sb = new StringBuilder(digest.length * 2);
+        for (byte b : digest) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
     }
 
     private static final class KeyMaterial {

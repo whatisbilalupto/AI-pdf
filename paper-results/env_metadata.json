@@ -1,0 +1,15 @@
+{
+  "os": "Windows-10-10.0.26300-SP0",
+  "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+  "physical_cores": 4,
+  "logical_cores": 8,
+  "ram_gb": 15.79,
+  "python_version": "3.10.11",
+  "jvm_version": "openjdk version \"17.0.21.1\" 2026-11-17 | OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)",
+  "ollama_model_digests": {
+    "llama3.1:8b-instruct-q4_K_M": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+    "qwen2.5:7b-instruct-q4_K_M": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e"
+  },
+  "latency_trials": 30,
+  "bootstrap_resamples": 10000
+}

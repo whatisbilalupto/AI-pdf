@@ -1,4 +1,14 @@
-"""Verification Gateway implementing VERIFY -> TRUST -> LLM INGEST for PDF/A-3 /AF documents."""
+"""Verification Gateway implementing VERIFY -> TRUST -> LLM INGEST for PDF/A-3 /AF documents.
+
+Security features (v2 hardening):
+  - Enforces strict RFC 8785 JSON Canonicalization Scheme (JCS) on integrity-record.json
+  - Verifies detached 64-byte Ed25519 signature BEFORE trusting any digests or payloads
+  - Pure-Python whole-PDF byte-stream sealing (seals 100% of PDF bytes outside the
+    uncompressed integrity-record.json and integrity-record.sig streams), closing
+    visual overlay spoofing and incremental-update attacks without spawning a JVM
+  - Enforces schema version negotiation and required consumer capabilities
+  - Strips YAML frontmatter post-verification to emit minimal-token payload_for_llm
+"""
 
 from __future__ import annotations
 
@@ -13,7 +23,7 @@ import time
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
@@ -27,6 +37,8 @@ REQUIRED_AF_FILES = {
     "integrity-record.sig": "/Data",
     "negotiation-manifest.json": "/Data",
 }
+
+SUPPORTED_SEALING_MODE = "whole-pdf-byterange-v1"
 
 
 class TrustDecision(str, Enum):
@@ -47,6 +59,60 @@ class VerificationResult:
     doc_id: Optional[str] = None
     key_id: Optional[str] = None
     latency_ms: float = 0.0
+
+
+def _encode_jcs_string(s: str) -> str:
+    out: List[str] = ['"']
+    for ch in s:
+        code = ord(ch)
+        if ch == '"':
+            out.append('\\"')
+        elif ch == '\\':
+            out.append('\\\\')
+        elif ch == '\b':
+            out.append('\\b')
+        elif ch == '\f':
+            out.append('\\f')
+        elif ch == '\n':
+            out.append('\\n')
+        elif ch == '\r':
+            out.append('\\r')
+        elif ch == '\t':
+            out.append('\\t')
+        elif code < 0x20:
+            out.append(f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def rfc8785_canonicalize(value: Any) -> str:
+    """Strict RFC 8785 JSON Canonicalization Scheme (JCS) serializer matching Java output."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        if value != value or value in (float("inf"), float("-inf")):
+            raise ValueError("RFC 8785 forbids NaN/Infinity")
+        if value == 0.0:
+            return "0"
+        if value.is_integer() and abs(value) < 9e15:
+            return str(int(value))
+        return json.dumps(value)
+    if isinstance(value, str):
+        return _encode_jcs_string(value)
+    if isinstance(value, dict):
+        # RFC 8785 Section 3.2.3: sort object keys by UTF-16 code units
+        sorted_items = sorted(value.items(), key=lambda kv: str(kv[0]).encode("utf-16-be"))
+        parts = [f"{_encode_jcs_string(str(k))}:{rfc8785_canonicalize(v)}" for k, v in sorted_items]
+        return "{" + ",".join(parts) + "}"
+    if isinstance(value, (list, tuple)):
+        return "[" + ",".join(rfc8785_canonicalize(item) for item in value) + "]"
+    return _encode_jcs_string(str(value))
 
 
 class VerificationGateway:
@@ -137,8 +203,19 @@ class VerificationGateway:
 
         return trusted
 
-    def extract_associated_files(self, pdf_path: Path) -> Dict[str, Tuple[bytes, str, str]]:
-        """Extract all PDF/A-3 /AF Associated Files returning {name: (bytes, mime, af_relationship)}."""
+    @classmethod
+    def extract_associated_files(
+        cls, pdf_path: Path
+    ) -> Tuple[Dict[str, Tuple[bytes, str, str]], Dict[str, Tuple[int, int]], bytes]:
+        """Extract PDF/A-3 /AF Associated Files and resolve authoritative stream byte spans via xref.
+
+        Returns:
+          (extracted_files, stream_spans, raw_pdf_bytes)
+          where extracted_files maps filename -> (bytes, mime, af_relationship)
+          and stream_spans maps integrity artifact filename -> (body_start, body_end)
+          strictly via /Catalog -> /AF -> xref object offsets (no raw-byte search).
+        """
+        raw_pdf = pdf_path.read_bytes()
         reader = PdfReader(str(pdf_path))
         catalog = reader.trailer["/Root"].get_object()
         if "/AF" not in catalog:
@@ -146,6 +223,7 @@ class VerificationGateway:
 
         af_entries = catalog["/AF"].get_object()
         extracted: Dict[str, Tuple[bytes, str, str]] = {}
+        stream_spans: Dict[str, Tuple[int, int]] = {}
         for ref in af_entries:
             fs = ref.get_object()
             name = str(fs.get("/UF") or fs.get("/F") or "")
@@ -153,17 +231,112 @@ class VerificationGateway:
             ef_dict = fs.get("/EF")
             if not name or ef_dict is None:
                 continue
+            if name in extracted:
+                raise ValueError(f"Duplicate /AF entry detected for '{name}' (possible shadow attack)")
             ef_obj = ef_dict.get_object()
-            stream_ref = ef_obj.get("/UF") or ef_obj.get("/F")
+            f_ref = ef_obj.get("/F")
+            uf_ref = ef_obj.get("/UF")
+            if f_ref is not None and uf_ref is not None:
+                if (getattr(f_ref, "idnum", None), getattr(f_ref, "generation", 0)) != (
+                    getattr(uf_ref, "idnum", None),
+                    getattr(uf_ref, "generation", 0),
+                ):
+                    raise ValueError(f"/EF /F and /UF indirect references diverge for '{name}'")
+            stream_ref = uf_ref or f_ref
             if stream_ref is None:
                 continue
             stream = stream_ref.get_object()
             mime = str(stream.get("/Subtype") or "")
-            extracted[name] = (stream.get_data(), mime, af_rel)
-        return extracted
+            data = stream.get_data()
+            extracted[name] = (data, mime, af_rel)
 
-    def compute_visible_text_hash(self, pdf_path: Path) -> str:
-        """Compute canonical SHA-256 of normalized visible layer text via PDFBox 3.0.8 canonicalizer."""
+            if name in ("integrity-record.json", "integrity-record.sig"):
+                if stream.get("/Filter") is not None:
+                    raise ValueError(f"{name} stream must be uncompressed for byte-range sealing")
+                span = cls._resolve_indirect_stream_span(reader, raw_pdf, stream_ref, data, name)
+                stream_spans[name] = span
+
+        return extracted, stream_spans, raw_pdf
+
+    @staticmethod
+    def _resolve_indirect_stream_span(
+        reader: PdfReader,
+        raw_pdf: bytes,
+        stream_ref: Any,
+        expected_data: bytes,
+        label: str,
+    ) -> Tuple[int, int]:
+        """Resolve exact raw byte interval [start, end) of an indirect PDF stream via xref table."""
+        idnum = getattr(stream_ref, "idnum", None)
+        gen = getattr(stream_ref, "generation", 0)
+        if idnum is None:
+            raise ValueError(f"{label} is not an indirect PDF object")
+
+        xref_gen = reader.xref.get(gen)
+        if not xref_gen or idnum not in xref_gen:
+            raise ValueError(f"{label} object {idnum} {gen} not found in authoritative PDF xref table")
+        obj_off = int(xref_gen[idnum])
+        if obj_off < 0 or obj_off >= len(raw_pdf):
+            raise ValueError(f"{label} invalid xref byte offset {obj_off}")
+
+        header_slice = raw_pdf[obj_off : min(len(raw_pdf), obj_off + 64)]
+        if not re.match(rf"\s*{idnum}\s+{gen}\s+obj\b".encode("ascii"), header_slice):
+            raise ValueError(f"{label} xref offset {obj_off} does not point to object header '{idnum} {gen} obj'")
+
+        endobj_rel = raw_pdf.find(b"endobj", obj_off)
+        if endobj_rel < 0:
+            raise ValueError(f"{label} missing closing endobj token after offset {obj_off}")
+        obj_window = raw_pdf[obj_off:endobj_rel]
+
+        # Locate the stream keyword strictly AFTER closing dictionary '>>' inside this indirect object
+        m_stream = re.search(rb">>\s*stream(?:\r\n|\n)", obj_window)
+        if not m_stream:
+            raise ValueError(f"{label} missing '>> stream' delimiter inside object {idnum} {gen}")
+
+        # Parse raw /Length directly from object dictionary slice (pypdf strips /Length on StreamObject)
+        dict_slice = obj_window[: m_stream.start()]
+        m_len = re.search(rb"/Length\s+(\d+)\b", dict_slice)
+        declared_len = int(m_len.group(1)) if m_len else None
+        if declared_len is None or declared_len != len(expected_data):
+            raise ValueError(
+                f"{label} /Length ({declared_len}) does not match decoded byte length ({len(expected_data)})"
+            )
+
+        body_start = obj_off + m_stream.end()
+        body_end = body_start + declared_len
+        if body_end > endobj_rel:
+            raise ValueError(f"{label} stream length exceeds object boundary")
+
+        if raw_pdf[body_start:body_end] != expected_data:
+            raise ValueError(f"{label} raw PDF stream slice does not match decoded stream data")
+
+        suffix = raw_pdf[body_end : min(len(raw_pdf), body_end + 16)]
+        if not (suffix.startswith(b"\r\nendstream") or suffix.startswith(b"\nendstream") or suffix.startswith(b"endstream")):
+            raise ValueError(f"{label} missing closing endstream delimiter at offset {body_end}")
+
+        return body_start, body_end
+
+    @classmethod
+    def compute_whole_pdf_sealed_hash(
+        cls,
+        raw_pdf: bytes,
+        rec_span: Tuple[int, int],
+        sig_span: Tuple[int, int],
+    ) -> str:
+        """Hash 100% of PDF bytes outside the two xref-resolved excluded stream intervals [a0, a1), [b0, b1)."""
+        spans = sorted([rec_span, sig_span])
+        (a_start, a_end), (b_start, b_end) = spans[0], spans[1]
+        if a_start < 0 or a_end > b_start or b_end > len(raw_pdf):
+            raise ValueError(f"Invalid excluded integrity stream byte ranges: {spans}")
+
+        hasher = hashlib.sha256()
+        hasher.update(raw_pdf[:a_start])
+        hasher.update(raw_pdf[a_end:b_start])
+        hasher.update(raw_pdf[b_end:])
+        return hasher.hexdigest()
+
+    def compute_legacy_visible_text_hash(self, pdf_path: Path) -> str:
+        """Legacy benchmark helper: invoke JVM PDFTextStripper visible-text hash."""
         if not self.jar_path.is_file():
             raise FileNotFoundError(f"Embedder JAR not found at {self.jar_path}")
         proc = subprocess.run(
@@ -186,9 +359,9 @@ class VerificationGateway:
         if not path.is_file():
             return _finish(VerificationResult(TrustDecision.REJECTED, f"PDF file not found: {path}"))
 
-        # Stage 1: Extract PDF/A-3 /AF Associated Files
+        # Stage 1: Extract PDF/A-3 /AF Associated Files & resolve xref byte spans
         try:
-            af_files = self.extract_associated_files(path)
+            af_files, stream_spans, raw_pdf = self.extract_associated_files(path)
         except Exception as exc:
             return _finish(VerificationResult(TrustDecision.REJECTED, f"Associated Files extraction error: {exc}"))
 
@@ -209,9 +382,37 @@ class VerificationGateway:
         sig_bytes = af_files["integrity-record.sig"][0]
         manifest_bytes = af_files["negotiation-manifest.json"][0]
 
-        # Stage 2: Parse Integrity Record metadata
+        rec_span = stream_spans.get("integrity-record.json")
+        sig_span = stream_spans.get("integrity-record.sig")
+        if rec_span is None or sig_span is None:
+            return _finish(
+                VerificationResult(
+                    TrustDecision.REJECTED,
+                    "Failed to resolve /Catalog -> /AF -> xref stream spans for integrity metadata",
+                )
+            )
+
+        # Enforce exact 64-byte raw Ed25519 signature span and zero-padding JCS equality
+        if len(sig_bytes) != 64 or (sig_span[1] - sig_span[0]) != 64:
+            return _finish(
+                VerificationResult(
+                    TrustDecision.REJECTED,
+                    f"Invalid integrity-record.sig length: expected exactly 64 bytes, got {len(sig_bytes)}",
+                )
+            )
+
+        # Stage 2: Parse Integrity Record & enforce strict RFC 8785 (JCS) zero-padding byte equality
         try:
-            record = json.loads(record_bytes.decode("utf-8"))
+            raw_rec_slice = raw_pdf[rec_span[0] : rec_span[1]]
+            record = json.loads(raw_rec_slice.decode("utf-8"))
+            canonical_jcs_bytes = rfc8785_canonicalize(record).encode("utf-8")
+            if raw_rec_slice != canonical_jcs_bytes or record_bytes != canonical_jcs_bytes:
+                return _finish(
+                    VerificationResult(
+                        TrustDecision.REJECTED,
+                        "integrity-record.json violates strict RFC 8785 JCS canonicalization or contains padding",
+                    )
+                )
         except Exception as exc:
             return _finish(VerificationResult(TrustDecision.REJECTED, f"Invalid integrity-record.json: {exc}"))
 
@@ -265,36 +466,43 @@ class VerificationGateway:
                 )
             )
 
-        # Stage 4: Cross-layer SHA-256 equivalence checks
-        actual_canonical_sha = self.sha256_hex(canonical_bytes)
-        actual_manifest_sha = self.sha256_hex(manifest_bytes)
+        # Stage 4: Whole-PDF byte-stream sealing & cross-layer SHA-256 verification (Pure Python)
+        if record.get("sealing_mode") != SUPPORTED_SEALING_MODE:
+            return _finish(
+                VerificationResult(
+                    TrustDecision.REJECTED,
+                    f"Unsupported or legacy sealing_mode '{record.get('sealing_mode')}'",
+                    integrity_record=record,
+                    doc_id=doc_id,
+                    key_id=key_id,
+                )
+            )
+
         try:
-            actual_visible_sha = self.compute_visible_text_hash(path)
+            actual_sealed_pdf_sha = self.compute_whole_pdf_sealed_hash(raw_pdf, rec_span, sig_span)
         except Exception as exc:
             return _finish(
                 VerificationResult(
                     TrustDecision.REJECTED,
-                    f"Visible text extraction failed: {exc}",
+                    f"Whole-PDF byte-stream seal check failed: {exc}",
                     integrity_record=record,
                     doc_id=doc_id,
                     key_id=key_id,
                 )
             )
 
-        actual_binding_sha = self.sha256_hex(
-            (actual_visible_sha + actual_canonical_sha + actual_manifest_sha).encode("utf-8")
-        )
-
-        if actual_visible_sha != record.get("visible_text_sha256"):
+        if actual_sealed_pdf_sha != record.get("sealed_pdf_sha256"):
             return _finish(
                 VerificationResult(
                     TrustDecision.REJECTED,
-                    "Human-visible layer SHA-256 mismatch (visible content tampered or altered)",
+                    "Whole-PDF byte-stream seal SHA-256 mismatch (visual overlay, byte edit, or incremental update detected)",
                     integrity_record=record,
                     doc_id=doc_id,
                     key_id=key_id,
                 )
             )
+
+        actual_canonical_sha = self.sha256_hex(canonical_bytes)
         if actual_canonical_sha != record.get("canonical_layer_sha256"):
             return _finish(
                 VerificationResult(
@@ -305,6 +513,8 @@ class VerificationGateway:
                     key_id=key_id,
                 )
             )
+
+        actual_manifest_sha = self.sha256_hex(manifest_bytes)
         if actual_manifest_sha != record.get("manifest_sha256"):
             return _finish(
                 VerificationResult(
@@ -315,11 +525,15 @@ class VerificationGateway:
                     key_id=key_id,
                 )
             )
+
+        actual_binding_sha = self.sha256_hex(
+            (actual_sealed_pdf_sha + actual_canonical_sha + actual_manifest_sha).encode("utf-8")
+        )
         if actual_binding_sha != record.get("whole_document_binding_sha256"):
             return _finish(
                 VerificationResult(
                     TrustDecision.REJECTED,
-                    "Whole-document equivalence binding SHA-256 mismatch",
+                    "Whole-document co-binding SHA-256 mismatch",
                     integrity_record=record,
                     doc_id=doc_id,
                     key_id=key_id,
@@ -373,7 +587,7 @@ class VerificationGateway:
         return _finish(
             VerificationResult(
                 status=TrustDecision.TRUSTED,
-                reason="Ed25519 signature, cross-layer SHA-256 bindings, schema, and capabilities verified.",
+                reason="Ed25519 signature, whole-PDF byte seal, RFC 8785 JCS, schema, and capabilities verified.",
                 canonical_markdown=full_canonical,
                 payload_for_llm=self.strip_yaml_frontmatter(full_canonical),
                 integrity_record=record,

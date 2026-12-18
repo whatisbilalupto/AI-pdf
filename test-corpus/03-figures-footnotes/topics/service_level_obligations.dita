@@ -6,8 +6,8 @@
   <body>
     <section id="sec-uptime">
       <title>1.1 Monthly Availability Guarantee</title>
-      <p>Provider warrants a Monthly Uptime Percentage of not less than 99.99%<fn id="fn-uptime-calc">Monthly Uptime Percentage excludes Scheduled Maintenance Windows announced at least 14 calendar days in advance and Force Majeure outages exceeding 72 consecutive hours as defined in Section 3.2.</fn> across all Tier-0 Sovereign Compute Regions during each calendar billing cycle. Downtime is measured in continuous 60-second synthetic probe intervals from three geographically independent telemetry collectors.</p>
-      <p>If Monthly Uptime falls between 99.90% and 99.99%, Customer is entitled to a 10% Service Credit; between 99.00% and 99.89%, a 25% Service Credit; and below 99.00%, a 50% Service Credit<fn id="fn-credit-cap">Aggregate Service Credits awarded within any single fiscal quarter shall not exceed 35% of total committed annual platform fees unless caused by willful breach of Section 2.1.</fn> applied automatically to the subsequent invoice.</p>
+      <p>Provider warrants a Monthly Uptime Percentage of not less than 99.99%<fn>Monthly Uptime Percentage excludes Scheduled Maintenance Windows announced at least 14 calendar days in advance and Force Majeure outages exceeding 72 consecutive hours as defined in Section 3.2.</fn> across all Tier-0 Sovereign Compute Regions during each calendar billing cycle. Downtime is measured in continuous 60-second synthetic probe intervals from three geographically independent telemetry collectors.</p>
+      <p>If Monthly Uptime falls between 99.90% and 99.99%, Customer is entitled to a 10% Service Credit; between 99.00% and 99.89%, a 25% Service Credit; and below 99.00%, a 50% Service Credit<fn>Aggregate Service Credits awarded within any single fiscal quarter shall not exceed 35% of total committed annual platform fees unless caused by willful breach of Section 2.1.</fn> applied automatically to the subsequent invoice.</p>
     </section>
     <section id="sec-escrow-flow">
       <title>1.2 Cryptographic Audit Evidence Escrow</title>

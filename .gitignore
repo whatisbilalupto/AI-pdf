@@ -1,11 +1,15 @@
-# Local self-contained toolchains and virtual environment
+# Private keys & credentials (NEVER commit Ed25519 private keys)
+keys/
+*.pem
+*.key
+*.p8
+
+# Local self-contained toolchains and Python virtual environments
 .tools/
 .venv/
+venv/
 
-# Keys (never commit private keys or local dev keypairs)
-keys/
-
-# Build and generated outputs
+# Build, packaging, and compiled PDF artifacts
 out/
 dist/
 embedder/target/
@@ -13,18 +17,29 @@ plugins/*/lib/*.jar
 temp/
 test-results.xml
 
-# Research paper and empirical benchmarks (kept local, excluded from repository)
-paper/
-paper-results/
-benchmarks/
+# Nested git directory & wrapper jars inside vendored external corpus
+test-corpus-external/**/.git/
+test-corpus-external/**/gradle/
 
 # Python caches
-__pycache__/
+**/__pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
 
-# OS / IDE files
+# LaTeX build intermediates (keep paper/main.tex, references.bib, main.pdf, figures/, RESPONSE_TO_REVIEWERS.md)
+paper/_build/
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.xdv
+*.synctex.gz
+*.toc
+
+# OS / IDE metadata
 .DS_Store
 Thumbs.db
-*.log

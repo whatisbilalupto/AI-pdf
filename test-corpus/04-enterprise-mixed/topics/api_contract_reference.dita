@@ -6,7 +6,7 @@
   <body>
     <section id="sec-schemas">
       <title>2.1 Integrity Record &amp; Manifest Wire Schemas</title>
-      <p>The embedded <codeph>integrity-record.json</codeph> payload binds all document layers using lowercase hexadecimal SHA-256 digests serialized with sorted keys and UTF-8 encoding without BOM<fn id="fn-canonical-json">Canonical JSON serialization uses lexicographically sorted keys and compact separators (',', ':') prior to computing manifest_sha256 and Ed25519 signature bytes.</fn>:</p>
+      <p>The embedded <codeph>integrity-record.json</codeph> payload binds all document layers using lowercase hexadecimal SHA-256 digests serialized with sorted keys and UTF-8 encoding without BOM<fn>Canonical JSON serialization uses lexicographically sorted keys and compact separators (',', ':') prior to computing manifest_sha256 and Ed25519 signature bytes.</fn>:</p>
       <codeblock outputclass="language-json">{
   "schema_version": "1.0.0",
   "doc_id": "SPEC-AIT-100-REV1",

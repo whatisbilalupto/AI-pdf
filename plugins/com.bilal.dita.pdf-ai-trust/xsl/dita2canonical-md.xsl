@@ -243,7 +243,7 @@
   </xsl:template>
 
   <!-- Suppress navigation/metadata/noise blocks -->
-  <xsl:template match="opentopic:map | *[contains(@class,' topic/prolog ')] | *[contains(@class,' map/topicmeta ')] | *[contains(@class,' topic/related-links ')] | processing-instruction() | comment()"/>
+  <xsl:template match="opentopic:map | *[contains(@class,' topic/prolog ')] | *[contains(@class,' map/topicmeta ')] | *[contains(@class,' topic/related-links ')] | *[contains(@class,' topic/indexterm ')] | *[contains(@class,' topic/indextermref ')] | *[contains(@class,' topic/draft-comment ')] | processing-instruction() | comment()"/>
 
   <!-- Topics -->
   <xsl:template match="*[contains(@class,' topic/topic ')]">
@@ -252,9 +252,27 @@
     <xsl:if test="$tTitle ne ''">
       <xsl:value-of select="concat(local:md-hashes($depth), ' ', $tTitle, $NL, $NL)"/>
     </xsl:if>
-    <xsl:apply-templates select="*[contains(@class,' topic/shortdesc ')] | *[contains(@class,' topic/body ')] | *[contains(@class,' topic/topic ')]">
+    <xsl:apply-templates select="*[contains(@class,' topic/shortdesc ')] | *[contains(@class,' topic/abstract ')] | *[contains(@class,' topic/body ')] | *[contains(@class,' topic/topic ')]">
       <xsl:with-param name="depth" select="$depth + 1" tunnel="yes"/>
     </xsl:apply-templates>
+  </xsl:template>
+
+  <!-- Abstract (including glossdef) -->
+  <xsl:template match="*[contains(@class,' topic/abstract ')]">
+    <xsl:choose>
+      <xsl:when test="exists(*[contains(@class,' topic/p ') or contains(@class,' topic/ul ') or contains(@class,' topic/ol ') or contains(@class,' topic/dl ') or contains(@class,' topic/shortdesc ') or contains(@class,' topic/simpletable ') or contains(@class,' topic/table ')])">
+        <xsl:apply-templates select="node()"/>
+      </xsl:when>
+      <xsl:otherwise>
+        <xsl:variable name="txt">
+          <xsl:apply-templates select="node()" mode="inline"/>
+        </xsl:variable>
+        <xsl:variable name="clean" select="local:norm-text(string($txt))"/>
+        <xsl:if test="$clean ne ''">
+          <xsl:value-of select="concat($clean, $NL, $NL)"/>
+        </xsl:if>
+      </xsl:otherwise>
+    </xsl:choose>
   </xsl:template>
 
   <!-- Shortdesc -->
@@ -342,6 +360,30 @@
     <xsl:if test="$listDepth eq 0">
       <xsl:value-of select="$NL"/>
     </xsl:if>
+  </xsl:template>
+
+  <!-- Definition lists & parameter lists (<dl>/<dlentry>/<dt>/<dd>, <parml>/<plentry>/<pt>/<pd>) -->
+  <xsl:template match="*[contains(@class,' topic/dl ')]">
+    <xsl:apply-templates select="*[contains(@class,' topic/dlentry ')]"/>
+    <xsl:value-of select="$NL"/>
+  </xsl:template>
+
+  <xsl:template match="*[contains(@class,' topic/dlentry ')]">
+    <xsl:variable name="dtText">
+      <xsl:apply-templates select="*[contains(@class,' topic/dt ')]/node()" mode="inline"/>
+    </xsl:variable>
+    <xsl:variable name="ddParts" as="xs:string*">
+      <xsl:for-each select="*[contains(@class,' topic/dd ')]">
+        <xsl:variable name="ddIn">
+          <xsl:apply-templates select="node()" mode="inline"/>
+        </xsl:variable>
+        <xsl:variable name="ddNorm" select="local:norm-text(string($ddIn))"/>
+        <xsl:if test="$ddNorm ne ''">
+          <xsl:sequence select="$ddNorm"/>
+        </xsl:if>
+      </xsl:for-each>
+    </xsl:variable>
+    <xsl:value-of select="concat('- **', local:norm-text(string($dtText)), '**: ', string-join($ddParts, '; '), $NL)"/>
   </xsl:template>
 
   <!-- CALS Tables -> GFM Pipe Tables -->
@@ -475,9 +517,12 @@
   </xsl:template>
 
   <!-- Cross-references (resolve footnotes & figures/sections cleanly) -->
+  <xsl:template match="*[contains(@class,' topic/indexterm ')] | *[contains(@class,' topic/indextermref ')] | *[contains(@class,' topic/draft-comment ')]" mode="inline"/>
+  <xsl:template match="*[contains(@class,' topic/xref ')]/*[contains(@class,' topic/desc ')]" mode="inline"/>
   <xsl:template match="*[contains(@class,' topic/xref ')]" mode="inline">
     <xsl:variable name="href" select="string(@href)"/>
-    <xsl:variable name="frag" select="tokenize($href, '[#/]')[last()]"/>
+    <xsl:variable name="rawFrag" select="tokenize($href, '[#/]')[last()]"/>
+    <xsl:variable name="frag" select="if (contains($rawFrag, '_Connect_42_')) then substring-after($rawFrag, '_Connect_42_') else $rawFrag"/>
     <xsl:choose>
       <xsl:when test="@type eq 'fn' or exists($all-footnotes[local:element-id(.) eq $frag])">
         <xsl:variable name="targetFn" select="$all-footnotes[local:element-id(.) eq $frag][1]"/>
