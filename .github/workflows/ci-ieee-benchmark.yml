@@ -1,0 +1,220 @@
+name: CI - Full 6-Corpus Verification, veraPDF & Paper Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-package:
+    name: Job 1 - Build & Package Plugin
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile PDFBox 3.0.8 embedder with Maven
+        run: |
+          mvn -f embedder/pom.xml -B clean package
+          mkdir -p plugins/com.bilal.dita.pdf-ai-trust/lib
+          cp embedder/target/pdf-ai-trust-embedder.jar plugins/com.bilal.dita.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar
+
+      - name: Package plugin zip and validate DITA-OT registry JSON
+        run: |
+          python scripts/package_plugin.py
+          python - <<'EOF'
+          import hashlib, json
+          from pathlib import Path
+
+          zip_path = Path("dist/com.bilal.dita.pdf-ai-trust.zip")
+          actual_sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+          reg = json.loads(Path("registry/com.bilal.dita.pdf-ai-trust.json").read_text(encoding="utf-8"))
+          assert isinstance(reg, list) and len(reg) >= 1
+          assert reg[0]["cksum"] == actual_sha
+          print("Registry checksum verified:", actual_sha)
+          EOF
+
+      - name: Upload packaged plugin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: packaged-plugin
+          path: |
+            dist/com.bilal.dita.pdf-ai-trust.zip
+            plugins/com.bilal.dita.pdf-ai-trust/lib/pdf-ai-trust-embedder.jar
+
+  verify-6-corpora:
+    name: Job 2 - 6-Corpus DITA-OT Build, Security Tests & veraPDF 3b
+    needs: build-and-package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Python test dependencies (no Docling/Ollama in CI)
+        run: |
+          python -m pip install --upgrade pip
+          pip install pypdf pymupdf cryptography pytest
+
+      - name: Download packaged plugin artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: packaged-plugin
+
+      - name: Setup DITA-OT 4.4.2 & install pdf-ai-trust
+        run: |
+          mkdir -p .tools
+          curl -fL --retry 3 -o /tmp/dita-ot-4.4.2.zip \
+            https://github.com/dita-ot/dita-ot/releases/download/4.4.2/dita-ot-4.4.2.zip
+          unzip -q /tmp/dita-ot-4.4.2.zip -d /tmp/dita-ot-extract
+          mv /tmp/dita-ot-extract/dita-ot-4.4.2 .tools/dita-ot
+          chmod +x .tools/dita-ot/bin/dita
+          .tools/dita-ot/bin/dita install dist/com.bilal.dita.pdf-ai-trust.zip --force
+
+      - name: Setup Gradle & auto-generate external DITA-OT docs topics
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Run gradle autoGenerate for dita-ot/docs (05 & 06)
+        working-directory: test-corpus-external/dita-ot-docs
+        run: gradle autoGenerate -PditaHome="${{ github.workspace }}/.tools/dita-ot" --no-daemon
+
+      - name: Setup veraPDF CLI
+        run: |
+          curl -fL --retry 3 -o /tmp/verapdf-installer.zip \
+            https://software.verapdf.org/rel/verapdf-installer.zip
+          unzip -q /tmp/verapdf-installer.zip -d /tmp/verapdf-extract
+          VERAPDF_JAR="$(find /tmp/verapdf-extract -maxdepth 3 -name 'verapdf-izpack-installer-*.jar' | head -n 1)"
+          cat > /tmp/verapdf-auto.xml <<EOF
+          <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+          <AutomatedInstallation langpack="eng">
+            <com.izforge.izpack.panels.hello.HelloPanel id="HelloPanel_0"/>
+            <com.izforge.izpack.panels.htmlinfo.HTMLInfoPanel id="InfoPanel_1"/>
+            <com.izforge.izpack.panels.target.TargetPanel id="TargetPanel_2">
+              <installpath>${{ github.workspace }}/.tools/verapdf</installpath>
+            </com.izforge.izpack.panels.target.TargetPanel>
+            <com.izforge.izpack.panels.packs.PacksPanel id="PacksPanel_3">
+              <pack index="0" name="veraPDF GUI" selected="true"/>
+              <pack index="1" name="veraPDF Batch" selected="true"/>
+              <pack index="2" name="veraPDF Documentation" selected="false"/>
+              <pack index="3" name="veraPDF Sample Plugins" selected="false"/>
+            </com.izforge.izpack.panels.packs.PacksPanel>
+            <com.izforge.izpack.panels.install.InstallPanel id="InstallPanel_4"/>
+            <com.izforge.izpack.panels.finish.FinishPanel id="FinishPanel_5"/>
+          </AutomatedInstallation>
+          EOF
+          java -jar "$VERAPDF_JAR" /tmp/verapdf-auto.xml
+          chmod +x .tools/verapdf/verapdf
+
+      - name: Provision Ed25519 signing keypair
+        env:
+          SECRET_PRIV_KEY: ${{ secrets.AI_TRUST_PRIVATE_KEY }}
+        run: |
+          mkdir -p keys
+          python - <<'EOF'
+          import base64, os
+          from pathlib import Path
+          from cryptography.hazmat.primitives import serialization
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+          secret = os.environ.get("SECRET_PRIV_KEY", "").strip()
+          if secret:
+              if "-----BEGIN" in secret:
+                  priv = serialization.load_pem_private_key(secret.encode("utf-8"), password=None)
+              else:
+                  der = base64.b64decode(secret)
+                  priv = Ed25519PrivateKey.from_private_bytes(der) if len(der) == 32 else serialization.load_der_private_key(der, password=None)
+          else:
+              priv = Ed25519PrivateKey.generate()
+
+          Path("keys/ci-private.pem").write_bytes(priv.private_bytes(
+              encoding=serialization.Encoding.PEM,
+              format=serialization.PrivateFormat.PKCS8,
+              encryption_algorithm=serialization.NoEncryption(),
+          ))
+          Path("keys/ci-public.pem").write_bytes(priv.public_key().public_bytes(
+              encoding=serialization.Encoding.PEM,
+              format=serialization.PublicFormat.SubjectPublicKeyInfo,
+          ))
+          EOF
+          echo "AI_TRUST_PRIVATE_KEY=$PWD/keys/ci-private.pem" >> "$GITHUB_ENV"
+          echo "AI_TRUST_PUBLIC_KEY=$PWD/keys/ci-public.pem" >> "$GITHUB_ENV"
+
+      - name: Compile all 6 DITA corpora with -f pdf-ai-trust
+        run: |
+          .tools/dita-ot/bin/dita -i test-corpus/01-simple-narrative/policy.ditamap -f pdf-ai-trust -o out/01-simple-narrative
+          .tools/dita-ot/bin/dita -i test-corpus/02-complex-tables/manual.ditamap -f pdf-ai-trust -o out/02-complex-tables
+          .tools/dita-ot/bin/dita -i test-corpus/03-figures-footnotes/compliance.ditamap -f pdf-ai-trust -o out/03-figures-footnotes
+          .tools/dita-ot/bin/dita -i test-corpus/04-enterprise-mixed/spec.ditamap -f pdf-ai-trust -o out/04-enterprise-mixed
+          .tools/dita-ot/bin/dita -i test-corpus-external/dita-ot-docs/ext-userguide-book.ditamap -f pdf-ai-trust -o out/05-ditaot-userguide
+          .tools/dita-ot/bin/dita -i test-corpus-external/dita-ot-docs/ext-reference-book.ditamap -f pdf-ai-trust -o out/06-ditaot-reference
+
+      - name: Run pytest suite (security challenges + grader unit tests)
+        run: pytest tests/ -v --junitxml=test-results.xml
+
+      - name: Validate all 6 PDFs with veraPDF --flavour 3b
+        run: |
+          for pdf in \
+            out/01-simple-narrative/policy.pdf \
+            out/02-complex-tables/manual.pdf \
+            out/03-figures-footnotes/compliance.pdf \
+            out/04-enterprise-mixed/spec.pdf \
+            out/05-ditaot-userguide/ext-userguide-book.pdf \
+            out/06-ditaot-reference/ext-reference-book.pdf; do
+            echo "Validating $pdf ..."
+            .tools/verapdf/verapdf --flavour 3b "$pdf"
+          done
+
+      - name: Upload compiled PDFs & test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-6-corpora-pdfs
+          path: |
+            out/
+            keys/ci-public.pem
+            test-results.xml
+
+  compile-paper:
+    name: Job 3 - Compile IEEE Paper (Tectonic)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Tectonic & compile paper/main.tex
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://drop-sh.fullyjustified.net | sh
+          ./tectonic -X compile paper/main.tex --keep-logs --print
+
+      - name: Upload compiled paper/main.pdf
+        uses: actions/upload-artifact@v4
+        with:
+          name: ieee-paper-pdf
+          path: paper/main.pdf

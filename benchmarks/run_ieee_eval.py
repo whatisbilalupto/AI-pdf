@@ -59,6 +59,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from gateway.verify_gateway import VerificationGateway, TrustDecision  # noqa: E402
+from benchmarks.grader import answer_matches  # noqa: E402
 
 PAPER_RESULTS = ROOT / "paper-results"
 PAPER_FIGURES = ROOT / "paper" / "figures"
@@ -415,7 +416,8 @@ def _ensure_baseline_pdf2(corpus: str, ditamap: Path, out_pdf: Path) -> Path:
     target_dir = BASELINE_PDF_DIR / corpus
     base_pdf = target_dir / out_pdf.name
     if base_pdf.exists() and base_pdf.stat().st_size > 0:
-        return base_pdf
+        if not out_pdf.exists() or base_pdf.stat().st_mtime >= out_pdf.stat().st_mtime:
+            return base_pdf
     target_dir.mkdir(parents=True, exist_ok=True)
     temp_work = ROOT / "temp" / f"dita-base-{corpus}"
     if temp_work.exists():
@@ -896,24 +898,8 @@ def paired_clustered_bootstrap(
     }
 
 
-def _answer_matches(answer: str, required_tokens: Sequence[str]) -> bool:
-    norm = unicodedata.normalize("NFKC", answer).lower()
-    norm = norm.replace(",", "")
-    compact = re.sub(r"\s+", "", norm)
-    for tok in required_tokens:
-        alts = [a.strip() for a in str(tok).split("|") if a.strip()]
-        if not alts:
-            continue
-        matched = False
-        for alt in alts:
-            t = unicodedata.normalize("NFKC", alt).lower().replace(",", "")
-            t_comp = re.sub(r"\s+", "", t)
-            if t in norm or t_comp in compact:
-                matched = True
-                break
-        if not matched:
-            return False
-    return True
+def _answer_matches(answer: str, required_tokens: Sequence[str], question: str = "") -> bool:
+    return answer_matches(answer, required_tokens, question=question)
 
 
 def mcnemar_exact_pvalue(a_hits: Sequence[bool], b_hits: Sequence[bool]) -> Tuple[int, int, float]:
@@ -989,7 +975,9 @@ def run_qa_benchmark(
                         cached_rec["ctx_sha256"] = cur_sha
 
                 if cache_valid and cached_rec is not None:
-                    cached_rec["passed"] = _answer_matches(cached_rec["answer"], q["required_tokens"])
+                    cached_rec["passed"] = _answer_matches(
+                        cached_rec["answer"], q["required_tokens"], question=q["question"]
+                    )
                     records.append(cached_rec)
                     continue
 
@@ -997,7 +985,7 @@ def run_qa_benchmark(
                 t0 = time.perf_counter()
                 ans = _query_ollama(model, ctx, q["question"])
                 lat_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-                passed = _answer_matches(ans, q["required_tokens"])
+                passed = _answer_matches(ans, q["required_tokens"], question=q["question"])
                 rec = {
                     "model": model,
                     "id": qid,

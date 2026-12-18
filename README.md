@@ -122,6 +122,9 @@ Both Java (`PdfAiTrustEmbedder.rfc8785Canonicalize`) and Python (`verify_gateway
 5. **Schema & Capability Negotiation (Stage 5)**: Validates `schema_version` (`"1.0.0"`) and ensures the consumer supports all `required_capabilities` (`["gfm_tables", "bound_captions", "semantic_footnotes"]`; returns `CONTROLLED_FALLBACK` per `REJECT_ON_MISMATCH`).
 6. **Trusted Payload Release (Stage 6)**: Returns `TrustDecision.TRUSTED` with full `canonical_markdown` (provenance kept for audit logs) plus `payload_for_llm`, which strips the leading YAML frontmatter (`--- ... ---`) to eliminate metadata tokens from the LLM prompt window.
 
+### Structure-Aware RAG Chunking ([`gateway/chunker.py`](gateway/chunker.py))
+Once `payload_for_llm` is released, `chunk_markdown(text, max_words=320)` splits verified Markdown without external dependencies by tracking `#`/`##`/`###` headings, prepending `[Context: H1 > H2 > H3]` breadcrumbs to each chunk, repeating GFM table headers + `|-|-|` separators when oversized tables split between rows, protecting fenced code blocks and numbered step lists as atomic units, and appending `[Co-located Footnotes]` definitions for any `[^n]` markers referenced in that chunk.
+
 ---
 
 ## 3. Key Management & Enterprise Deployment
@@ -139,6 +142,9 @@ Verification consumers (`VerificationGateway`) resolve trusted publisher public 
 - `keys_dir` (`--keys-dir`, defaulting to `keys/*.pem`, reading only `-----BEGIN PUBLIC KEY-----` blocks).
 
 Every trusted public key is indexed by `key_id = SHA-256(SubjectPublicKeyInfo DER)`.
+
+### Two-Tier Enterprise RAG Pattern
+In heterogeneous enterprise RAG deployments, signed `/AF` containers act as a deterministic millisecond CPU fast-path for publisher-controlled PDFs, while unmanaged third-party PDFs automatically fall back to neural layout extractors such as `Docling` under explicit provenance tagging.
 
 ---
 
@@ -221,7 +227,7 @@ chmod +x scripts/repro_mac.sh
 
 ```text
 pdf-ai-trust/
-├── .github/workflows/ci.yml              # GitHub Actions: Maven build, DITA-OT install, 7-test security suite
+├── .github/workflows/                    # GitHub Actions (ci.yml + ci-ieee-benchmark.yml for 6-corpus & paper builds)
 ├── .gitattributes                        # Cross-platform LF/CRLF line-ending normalization
 ├── .gitignore                            # Excludes keys/, .tools/, .venv/, out/, dist/, target/, LaTeX temp files
 ├── requirements.txt                      # Pinned Python dependencies (pypdf, pdfplumber, pymupdf4llm, docling, ...)
@@ -234,10 +240,16 @@ pdf-ai-trust/
 ├── embedder/                             # Java 17 + Maven + Apache PDFBox 3.0.8 + BouncyCastle embedder
 │   ├── pom.xml
 │   └── src/main/java/com/bilal/dita/aitrust/PdfAiTrustEmbedder.java
-├── gateway/verify_gateway.py             # Pure-Python 6-stage fail-closed Verification Gateway + CLI
-├── tests/test_challenges.py              # 7-scenario adversarial security & challenge test suite (pytest)
+├── gateway/
+│   ├── verify_gateway.py                 # Pure-Python 6-stage fail-closed Verification Gateway + CLI
+│   └── chunker.py                        # Zero-dependency structure-aware Markdown chunker (breadcrumbs, tables, footnotes)
+├── tests/
+│   ├── test_challenges.py                # 7-scenario adversarial security & challenge test suite (pytest)
+│   └── test_grader.py                    # Unit tests for hardened Q&A grading rules
 ├── benchmarks/                           # IEEE empirical evaluation suite & ground-truth datasets
 │   ├── run_ieee_eval.py                  # Full extractor, veraPDF, N=30 latency, structural & Q&A evaluator
+│   ├── grader.py                         # Hardened Q&A grader (word boundaries, Markdown escapes, negation-echo, units)
+│   ├── bench_ingestion_speed.py          # Standalone Canonical vs. IBM Docling ingestion speed benchmark
 │   ├── qa_ground_truth.json              # 52 visible-content Q&A benchmark items
 │   └── structural_ground_truth.json      # 406 DITA table row & footnote ground-truth tuples
 ├── test-corpus/                          # 4 Controlled Enterprise DITA tiers (3–12p)
