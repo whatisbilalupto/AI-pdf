@@ -78,9 +78,7 @@ if [ ! -x "$TOOLS_DIR/verapdf/verapdf" ] && ! command -v verapdf >/dev/null 2>&1
   </com.izforge.izpack.panels.target.TargetPanel>
   <com.izforge.izpack.panels.packs.PacksPanel id="PacksPanel_3">
     <pack index="0" name="veraPDF GUI" selected="true"/>
-    <pack index="1" name="veraPDF Batch" selected="true"/>
-    <pack index="2" name="veraPDF Documentation" selected="false"/>
-    <pack index="3" name="veraPDF Sample Plugins" selected="false"/>
+    <pack index="1" name="veraPDF CLI" selected="true"/>
   </com.izforge.izpack.panels.packs.PacksPanel>
   <com.izforge.izpack.panels.install.InstallPanel id="InstallPanel_4"/>
   <com.izforge.izpack.panels.finish.FinishPanel id="FinishPanel_5"/>
