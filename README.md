@@ -289,7 +289,19 @@ Evaluated across **6 DITA corpora totaling 416 pages** (4 Controlled Enterprise 
 - **`cl100k_base` Tokenizer Parity**: Micro-mean changes of **`-23.28%`** (`-25.51%` macro) vs.\ `pymupdf4llm` and **`-12.78%`** (`-12.86%` macro) vs.\ `Docling`.
 - **Cross-Parser Variance Eliminated**: Baseline extractors (`pypdf`, `pdfplumber`, `PyMuPDF`) drop to **0.869** minimum Levenshtein (`Refinery`) and **0.948** Jaccard (`User Guide`), whereas verified `canonical-ai.md` guarantees **1.000** deterministic identity across consumers.
 - **Strict PDF/A-3b Validation**: **6/6** PDFs pass `veraPDF 1.30.4 --flavour 3b` (**2,268,382** checks, **0 failures**).
-- **Expanded $N=52$ Dual-Model Q&A Evaluation (`416` runs)**: `Canonical AI` achieves **94.2%** (`49/52`) on `qwen2.5:7b-instruct-q4_K_M` (matching `Docling` `94.2%`, vs.\ `pymupdf4llm` `88.5%`, `PyMuPDF` `86.5%`) and **98.1%** (`51/52`, `100.0%` [`18/18`] on External manuals) on `llama3.1:8b-instruct-q4_K_M` (vs.\ `Docling` `96.2%`, `pymupdf4llm` `92.3%`, `PyMuPDF` `98.1%`). Under a 10,000-resample paired item-clustered bootstrap (`96.2%` combined), `Canonical AI` leads `pymupdf4llm` (`90.4%`) by $+5.77\text{ pp}$ (`p=0.071`) and matches `Docling` (`95.2%`, $+0.96\text{ pp}$, `p=0.785`) at `-12.53%` fewer tokens.
+- **Expanded $N=52$ Dual-Model Q&A Evaluation (`416` runs)**: `Canonical AI` achieves **statistical accuracy parity** with neural `Docling` (**94.2%** [`49/52`] vs.\ `94.2%` on `qwen2.5:7b-instruct-q4_K_M`; **98.1%** [`51/52`, `100.0%` on External manuals] vs.\ `96.2%` on `llama3.1:8b-instruct-q4_K_M`). Under a 10,000-resample paired item-clustered bootstrap (`96.2%` combined), `Canonical AI` matches `Docling` (`95.2%`, $+0.96\text{ pp}$, `p=0.785`) and leads `pymupdf4llm` (`90.4%`, $+5.77\text{ pp}$, `p=0.071`) while cutting tokens by `-12.53%` and `-23.12%` (`o200k_base`).
+
+### Canonical vs. Fresh CPU `Docling` Ingestion Speedup (`paper-results/ingestion_speed.json`)
+
+| Corpus | Pages | Canonical Med (IQR) ms | Canon. ms/p | Docling Med (s) | Docling ms/p | Speedup |
+|---|---:|---:|---:|---:|---:|---:|
+| `01` Policy | 3 | 4.75 (0.75) | 1.583 | 4.746 | 1,582.00 | **999.2×** |
+| `02` Refinery | 6 | 9.20 (0.41) | 1.533 | 20.901 | 3,483.50 | **2,271.8×** |
+| `03` Compliance | 5 | 11.49 (4.82) | 2.298 | 6.846 | 1,369.20 | **595.8×** |
+| `04` Spec | 12 | 15.60 (1.17) | 1.300 | 25.689 | 2,140.75 | **1,646.7×** |
+| `05` User Guide | 238 | 13.70 (1.54) | 0.058 | 321.865 | 1,352.37 | **23,493.8×** |
+| `06` Reference | 152 | 11.03 (0.67) | 0.073 | 192.171 | 1,264.28 | **17,422.6×** |
+| **Total (All 6)** | **416** | **65.77 ms** | — | **572.218 s** | — | **8,700.3×** |
 
 ### Security Challenge Suite (`tests/test_challenges.py` — 7/7 Passed)
 

@@ -17,11 +17,11 @@
 \renewcommand{\floatpagefraction}{0.80}
 \renewcommand{\dblfloatpagefraction}{0.80}
 
-\setlength{\textfloatsep}{4pt plus 1pt minus 1pt}
-\setlength{\dbltextfloatsep}{4pt plus 1pt minus 1pt}
-\setlength{\intextsep}{3pt plus 1pt minus 1pt}
-\setlength{\abovecaptionskip}{2pt}
-\setlength{\belowcaptionskip}{1pt}
+\setlength{\textfloatsep}{3pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{3pt plus 1pt minus 1pt}
+\setlength{\intextsep}{2pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{1pt}
+\setlength{\belowcaptionskip}{0pt}
 \def\IEEEbibitemsep{0pt}
 
 \hypersetup{
@@ -56,7 +56,7 @@
 \maketitle
 
 \begin{abstract}
-Portable Document Format (PDF) was engineered to guarantee visual fidelity across screens and printers, not deterministic semantic representation for machine consumers. Consequently, enterprise Retrieval-Augmented Generation (RAG) pipelines ingesting PDFs rely on heuristic or neural layout extraction, producing divergent token streams across parsers (``multiple machine truths'') and lacking cryptographic binding between rendered visual pages and downstream LLM prompts. We present a \textbf{Machine-Authoritative, Verifiable AI PDF} architecture and its open-source DITA Open Toolkit (DITA-OT) reference implementation, \mbox{\texttt{com.bilal.dita.pdf-ai-trust}}. Built on ISO 19005-3 (PDF/A-3) Associated Files (\texttt{/AF}), each published artifact unifies four cryptographically co-bound layers: (1)~a strictly compliant PDF/A-3b human-visible document, (2)~a deterministic compact GitHub-Flavored Markdown canonical layer (\texttt{canonical-ai.md}) emitted pre-pagination from resolved XML, (3)~an RFC~8785 (JCS) integrity record signed with Ed25519 that binds both metadata streams and the whole-PDF visual byte stream, and (4)~a capability-negotiation manifest. Evaluated across six DITA corpora totaling 416 pages (four controlled enterprise tiers of 3--12 pages plus two external open-source DITA-OT manuals of 152 and 238 pages), all generated files pass strict veraPDF PDF/A-3b validation (6/6, $>$2.26M checks). Using the \texttt{o200k\_base} tokenizer, verified \texttt{payload\_for\_llm} payloads change prompt tokens by \textbf{-23.1\%} micro-mean (\textbf{-25.4\%} macro-mean) vs.\ \texttt{pymupdf4llm}, \textbf{-12.5\%} micro-mean (\textbf{-12.9\%} macro-mean) vs.\ \texttt{Docling}, and \textbf{-29.9\%} micro-mean (\textbf{-36.4\%} macro-mean) vs.\ layout-preserving \texttt{pdfplumber}, with matching \textbf{-23.3\%} micro / \textbf{-25.5\%} macro changes vs.\ \texttt{pymupdf4llm} in \texttt{cl100k\_base}. Whole-PDF pure-Python byte-range verification eliminates parser divergence (\textbf{1.000} architectural determinism vs.\ 0.869 worst-pair Levenshtein), runs in \textbf{7.7~ms} warm macro-median ($N=30$ trials; \textbf{225$\times$} faster than legacy 1,735~ms JVM extraction), adds \textbf{+2.05\%--10.14\%} isolated \texttt{/AF} storage overhead, preserves \textbf{100.0\%} (406/406) structural fidelity (vs.\ 90.1\% \texttt{Docling} and 40.6\% \texttt{pymupdf4llm}), achieves statistical Q\&A accuracy parity with neural \texttt{Docling} (\textbf{94.2\%} \texttt{Qwen2.5-7B}, \textbf{98.1\%} \texttt{Llama3.1-8B}; \textbf{96.2\%} vs.\ \textbf{95.2\%} clustered mean, $p=0.785$; $+5.77$~pp vs.\ \texttt{pymupdf4llm}, $p=0.071$), and passes \textbf{7/7} adversarial security challenges including decoy byte-pattern injection.
+Portable Document Format (PDF) was engineered to guarantee visual fidelity across screens and printers, not deterministic semantic representation for machine consumers. Consequently, enterprise Retrieval-Augmented Generation (RAG) pipelines ingesting PDFs rely on heuristic or neural layout extraction, producing divergent token streams across parsers (``multiple machine truths'') and lacking cryptographic binding between rendered visual pages and downstream LLM prompts. We present a \textbf{Machine-Authoritative, Verifiable AI PDF} architecture and its open-source DITA Open Toolkit (DITA-OT) reference implementation, \mbox{\texttt{com.bilal.dita.pdf-ai-trust}}. Built on ISO 19005-3 (PDF/A-3) Associated Files (\texttt{/AF}), each published artifact unifies four cryptographically co-bound layers: (1)~a strictly compliant PDF/A-3b human-visible document, (2)~a deterministic compact GitHub-Flavored Markdown canonical layer (\texttt{canonical-ai.md}) emitted pre-pagination from resolved XML, (3)~an RFC~8785 (JCS) integrity record signed with Ed25519 that binds both metadata streams and the whole-PDF visual byte stream, and (4)~a capability-negotiation manifest. Evaluated across six DITA corpora totaling 416 pages (four controlled enterprise tiers of 3--12 pages plus two external open-source DITA-OT manuals of 152 and 238 pages), all generated files pass strict veraPDF PDF/A-3b validation (6/6, $>$2.26M checks). Using the \texttt{o200k\_base} tokenizer, verified \texttt{payload\_for\_llm} payloads change prompt tokens by \textbf{-23.1\%} micro-mean (\textbf{-25.4\%} macro-mean) vs.\ \texttt{pymupdf4llm}, \textbf{-12.5\%} micro-mean (\textbf{-12.9\%} macro-mean) vs.\ \texttt{Docling}, and \textbf{-29.9\%} micro-mean (\textbf{-36.4\%} macro-mean) vs.\ layout-preserving \texttt{pdfplumber}, with matching \textbf{-23.3\%} micro / \textbf{-25.5\%} macro changes vs.\ \texttt{pymupdf4llm} in \texttt{cl100k\_base}. Whole-PDF pure-Python byte-range verification eliminates parser divergence (\textbf{1.000} architectural determinism vs.\ 0.869 worst-pair Levenshtein), runs in \textbf{7.7~ms} warm macro-median ($N=30$ trials; \textbf{225$\times$} faster than legacy 1,735~ms JVM extraction) and \textbf{65.8~ms} total across all 416 pages vs.\ \textbf{572.2~s} for CPU \texttt{Docling} (\textbf{8,700$\times$} ingestion speedup), adds \textbf{+2.05\%--10.14\%} isolated \texttt{/AF} storage overhead, preserves \textbf{100.0\%} (406/406) structural fidelity (vs.\ 90.1\% \texttt{Docling} and 40.6\% \texttt{pymupdf4llm}), achieves statistical Q\&A accuracy parity with neural \texttt{Docling} (\textbf{94.2\%} \texttt{Qwen2.5-7B}, \textbf{98.1\%} \texttt{Llama3.1-8B}; \textbf{96.2\%} vs.\ \textbf{95.2\%} clustered mean, $p=0.785$; $+5.77$~pp vs.\ \texttt{pymupdf4llm}, $p=0.071$), and passes \textbf{7/7} adversarial security challenges including decoy byte-pattern injection.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -77,7 +77,7 @@ Enterprise AI assistants and Retrieval-Augmented Generation (RAG) systems~\cite{
   \item \textbf{Four-Layer Verifiable PDF/A-3 Architecture:} We combine ISO 19005-3 Associated Files (\texttt{/AF}) with PAdES-inspired whole-PDF byte-range exclusion sealing, RFC~8785 JSON Canonicalization Scheme (JCS)~\cite{rfc8785}, Ed25519 signing~\cite{rfc8032}, and deterministic consumer capability negotiation.
   \item \textbf{Hardened DITA-OT Implementation (\mbox{\texttt{pdf-ai-trust}}):} Extending DITA-OT 4.4.2~\cite{ditaot} \texttt{pdf2}, our Apache-2.0 plugin serializes compact pre-layout Markdown directly from resolved \texttt{\_MERGED.xml} via XSLT~3.0~\cite{kay2017xslt30} and embeds strictly compliant PDF/A-3b streams via Apache PDFBox~3.0.8~\cite{pdfbox}, achieving 6/6 zero-error validation on veraPDF~1.30.4~\cite{verapdf}.
   \item \textbf{Pure-Python Verification Gateway \& Security Suite:} Our fail-closed \texttt{VERIFY $\rightarrow$ TRUST $\rightarrow$ LLM INGEST} gateway strips YAML provenance preambles post-verification (\texttt{payload\_for\_llm}), closes duplicate-\texttt{/AF}, decoy byte-pattern, and visual-overlay attacks~\cite{mladenov2019pdf}, cuts verification latency from seconds to milliseconds, and passes 7/7 adversarial challenge tests.
-  \item \textbf{Large-Scale Empirical Evaluation (416 Pages, $N=52$ Q\&A):} Across four controlled enterprise tiers and two real-world DITA-OT manuals (152 and 238 pages), we benchmark six extractors including \texttt{Docling} and \texttt{pymupdf4llm}, define a non-circular structural fidelity rubric, and evaluate all four Q\&A ingestion conditions across two public checkpoints (\texttt{Qwen2.5-7B} and \texttt{Llama3.1-8B}) using per-model exact McNemar~\cite{mcnemar1947note} and paired item-clustered bootstrap testing.
+  \item \textbf{Large-Scale Empirical Evaluation (416 Pages, $N=52$ Q\&A):} Across four controlled enterprise tiers and two real-world DITA-OT manuals (152 and 238 pages), we benchmark six extractors including \texttt{Docling} (demonstrating an \textbf{8,700$\times$} corpus-wide ingestion speedup) and \texttt{pymupdf4llm}, define a non-circular structural fidelity rubric, and evaluate all four Q\&A ingestion conditions across two public checkpoints (\texttt{Qwen2.5-7B} and \texttt{Llama3.1-8B}) using per-model exact McNemar~\cite{mcnemar1947note} and paired item-clustered bootstrap testing.
 \end{enumerate}
 
 \section{Background and Related Work}
@@ -121,7 +121,7 @@ Figure~\ref{fig:arch} presents our four-layer PDF/A-3 container coupled to the o
 
 \begin{figure*}[t]
 \centering
-\resizebox{0.92\textwidth}{!}{%
+\resizebox{0.88\textwidth}{!}{%
 \begin{tikzpicture}[
   box/.style={draw=black!75, rounded corners=3pt, align=left, font=\footnotesize, inner sep=6pt, line width=0.7pt},
   layer/.style={box, minimum width=6.15cm, minimum height=0.98cm},
@@ -341,7 +341,7 @@ Reference (\texttt{06}) & 56,827 & -10.69\% & -26.81\% & -18.67\% & -8.78\% & 56
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.59\textwidth]{figures/fig1_token_reduction.png}
+\includegraphics[width=0.48\textwidth]{figures/fig1_token_reduction.png}
 \caption{Structured-to-structured \texttt{o200k\_base} token consumption across controlled enterprise tiers (a) and 152--238 page real-world DITA-OT maps (b), comparing \texttt{payload\_for\_llm} against Raw Mean, \texttt{pdfplumber(layout=True)}, \texttt{pymupdf4llm}, and \texttt{Docling} (all reductions denoted with negative percentage deltas).}
 \label{fig:tokens}
 \end{figure*}
@@ -380,7 +380,7 @@ Reference (\texttt{06}) & 0.980 & 0.997 & 0.979 & 0.985 & 0.989 & 0.983 \\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.78\columnwidth]{figures/fig2_parser_divergence.png}
+\includegraphics[width=0.68\columnwidth]{figures/fig2_parser_divergence.png}
 \caption{Empirical pairwise Jaccard and sequence Levenshtein similarity across \texttt{pypdf}, \texttt{pdfplumber}, and \texttt{PyMuPDF}. Reading verified \texttt{canonical-ai.md} enforces 1.000 deterministic identity by architectural design.}
 \label{fig:divergence}
 \end{figure}
@@ -388,11 +388,33 @@ Reference (\texttt{06}) & 0.980 & 0.997 & 0.979 & 0.985 & 0.989 & 0.983 \\
 \subsection{Container Byte Overhead and Pure-Python Latency}
 To isolate true container overhead cleanly from PDF serializer differences, Table~\ref{tab:token-overhead} and Fig.~\ref{fig:overhead}(a) compare final signed PDFs against identical unembedded PDFBox~3.0.8 re-serialized baselines (\texttt{pdfbox\_control\_bytes}). Across all six documents, Flate-compressed \texttt{/AF} payloads (1.8--95.7~KB compressed; 2.4--354.4~KB raw), uncompressed signatures, and PDF/A-3b XMP schemas add \textbf{+2.05\%--10.14\%} isolated storage overhead (\textbf{+5.36\%} macro-mean, \textbf{+7.29\%} micro-mean). Relative to raw Apache FOP output prior to PDFBox stream compaction, end-to-end \texttt{pdf-ai-trust} processing yields a net file-size change of \textbf{-0.87\% to -16.00\%}.
 
-Fig.~\ref{fig:overhead}(b) contrasts build-time Java signing (\textbf{680--1,556~ms} across 3--238 pages) and legacy JVM \texttt{PDFTextStripper} verification (\textbf{738.8--3,626.0~ms}, macro-mean \textbf{1,734.7~ms}) against $N=30$ repeated-trial medians of our pure-Python whole-PDF byte-range verifier: cold subprocess verification spans \textbf{5.3--11.7~ms} (IQR 0.5--0.9~ms; macro-mean \textbf{8.1~ms}) and warm in-process verification spans \textbf{4.6--11.8~ms} (IQR 0.7--2.0~ms; macro-mean \textbf{7.7~ms})---a \textbf{225$\times$ macro-mean speedup} (\textbf{307$\times$} at 238 pages) while strengthening visual security. Sub-20~ms cold/warm parity (e.g., 11.7~ms vs.\ 11.8~ms on \emph{User Guide}) reflects OS filesystem page-cache residency across sequential invocations and millisecond-scale Windows scheduling timer variance once JVM startup ($\sim$0.7--3.6~s) is eliminated.
+Fig.~\ref{fig:overhead}(b) contrasts build-time Java signing (\textbf{680--1,556~ms} across 3--238 pages) and legacy JVM \texttt{PDFTextStripper} verification (\textbf{738.8--3,626.0~ms}, macro-mean \textbf{1,734.7~ms}) against $N=30$ repeated-trial medians of our pure-Python whole-PDF byte-range verifier: cold subprocess verification spans \textbf{5.3--11.7~ms} (IQR 0.5--0.9~ms; macro-mean \textbf{8.1~ms}) and warm in-process verification spans \textbf{4.6--11.8~ms} (IQR 0.7--2.0~ms; macro-mean \textbf{7.7~ms})---a \textbf{225$\times$ macro-mean speedup} (\textbf{307$\times$} at 238 pages) while strengthening visual security. Sub-20~ms cold/warm parity reflects OS page-cache residency and timer variance once JVM startup ($\sim$0.7--3.6~s) is removed. Table~\ref{tab:speedup} contrasts consumer ingestion speed between \texttt{VerificationGateway} ($N=10$) and fresh CPU \texttt{Docling} ($N=3$ on \texttt{01}--\texttt{04}, $N=1$ on \texttt{05}--\texttt{06}): hashing pre-built \texttt{/AF} streams ($0.058$--$2.298$~ms/page) ingests all 416 pages in \textbf{65.77~ms} vs.\ \textbf{572.218~s} for \texttt{Docling} (\textbf{8,700.3$\times$} speedup; \textbf{23,493.8$\times$} on 238p \emph{User Guide}).
+
+\begin{table}[t]
+\centering
+\caption{Ingestion Speedup: Verified Canonical AI ($N=10$) vs.\ Fresh CPU \texttt{Docling} Across 416 Pages}
+\label{tab:speedup}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Corpus} & \textbf{Pages} & \textbf{Canon.\ Med (IQR) ms} & \textbf{Docling Med} & \textbf{Docling ms/p} & \textbf{Speedup} \\
+\midrule
+Policy (\texttt{01}) & 3 & 4.75 (0.75) & 4.746~s & 1,582.0 & 999.2$\times$ \\
+Refinery (\texttt{02}) & 6 & 9.20 (0.41) & 20.901~s & 3,483.5 & 2,271.8$\times$ \\
+Compliance (\texttt{03}) & 5 & 11.49 (4.82) & 6.846~s & 1,369.2 & 595.8$\times$ \\
+Spec (\texttt{04}) & 12 & 15.60 (1.17) & 25.689~s & 2,140.8 & 1,646.7$\times$ \\
+User Guide (\texttt{05}) & 238 & 13.70 (1.54) & 321.865~s & 1,352.4 & 23,493.8$\times$ \\
+Reference (\texttt{06}) & 152 & 11.03 (0.67) & 192.171~s & 1,264.3 & 17,422.6$\times$ \\
+\midrule
+\textbf{Total / Overall} & \textbf{416} & \textbf{65.77 ms} & \textbf{572.218~s} & \textbf{1,375.5} & \textbf{8,700.3$\times$} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.54\textwidth]{figures/fig3_overhead_latency.png}
+\includegraphics[width=0.42\textwidth]{figures/fig3_overhead_latency.png}
 \caption{Isolated \texttt{/AF} container storage overhead vs.\ clean PDFBox baselines (a) and build signing vs.\ consumer verification latency (b) demonstrating $N=30$ median speedup from legacy JVM extraction to pure-Python whole-PDF byte-range verification.}
 \label{fig:overhead}
 \end{figure*}
@@ -431,7 +453,7 @@ Reference (\texttt{06}) & $24+1$ & 12.0\% & 80.0\% & 76.0\% & 96.0\% & \textbf{1
 \subsection{Expanded Visible-Content LLM Q\&A Evaluation (\texorpdfstring{$N=52$}{N=52})}
 We evaluate \textbf{52 non-tautological visible-content questions} (\texttt{benchmarks/qa\_ground\_truth.json}) targeting numeric tolerances, multi-row headers, callouts, bound captions, footnotes, and DITA-OT CLI properties---strictly excluding internal XML identifiers. Each query runs deterministically (\texttt{temperature=0.0, seed=42, num\_ctx=6144}) across two reproducible public Ollama checkpoints (\texttt{qwen2.5:7b-instruct-q4\_K\_M} and \texttt{llama3.1:8b-instruct-q4\_K\_M}) under all \textbf{four} ingestion conditions: \texttt{PyMuPDF}, \texttt{pymupdf4llm}, \texttt{Docling}, and verified \texttt{Canonical AI} (\texttt{416} total model evaluations). Controlled tiers (\texttt{01}--\texttt{04}, $N=34$) receive full documents; external manuals (\texttt{05}--\texttt{06}, $N=18$) apply identical deterministic BM25 retrieval~\cite{robertson2009bm25} ($k=3$, 320-word chunks, 45-word overlap).
 
-\textbf{Prompt Template and Deterministic Grading Rubric.} All runs use the fixed prompt: \emph{``You are a precision technical engineering and compliance auditor. Answer the question strictly and concisely using ONLY the provided document excerpt. State exact numbers, units, percentages, identifiers, or command/parameter names verbatim. DOCUMENT EXCERPT: \{context\} / QUESTION: \{question\} / CONCISE ANSWER:''}. Grading applies NFKC normalization, lowercasing, comma stripping, and whitespace collapse, passing iff every \texttt{required\_tokens} item (with `\texttt{|}' alternatives) matches verbatim. Avoiding invalid model-pooled tests, Table~\ref{tab:qa-results} reports \textbf{per-model exact McNemar} $p$-values plus a \textbf{10,000-resample paired item-clustered bootstrap} over all 52 question IDs.
+\textbf{Prompt Template and Deterministic Grading Rubric.} All runs use a fixed precision-auditor prompt (\texttt{QA\_PROMPT\_TEMPLATE}, instructing concise verbatim extraction of numbers, units, percentages, and identifiers using \emph{only} the provided excerpt). Automated grading (\texttt{benchmarks/grader.py}) applies NFKC normalization, lowercasing, Markdown escape/delimiter stripping, word-boundary matching, negation-echo rejection, and implied-unit normalization against \texttt{required\_tokens} (`\texttt{|}' alternatives). Avoiding invalid model-pooled tests, Table~\ref{tab:qa-results} reports \textbf{per-model exact McNemar} $p$-values plus a \textbf{10,000-resample paired item-clustered bootstrap} over all 52 question IDs.
 
 \begin{table*}[t]
 \centering
@@ -465,12 +487,12 @@ Table~\ref{tab:qa-results} reveals two operational patterns. First, on \texttt{Q
 
 \textbf{Extensibility.} The negotiation contract extends naturally to DocBook, JATS, or TEI XML pipelines and C2PA~\cite{c2pa} / X.509 certificate chains without altering \texttt{/AF} container semantics.
 
-\textbf{Two-Tier Enterprise RAG Deployment.} In heterogeneous enterprise ingestion pipelines, signed \texttt{/AF} containers serve as a deterministic millisecond CPU fast-path for publisher-controlled documents, while unmanaged third-party PDFs automatically fall back to neural layout extractors such as \texttt{Docling} under explicit provenance tagging.
+\textbf{Two-Tier Enterprise RAG Deployment.} In heterogeneous pipelines, signed \texttt{/AF} containers provide a millisecond CPU fast-path for publisher-controlled PDFs, while unmanaged third-party PDFs fall back to neural \texttt{Docling} extraction under explicit provenance tagging.
 
 \section{Conclusion}
-By unifying DITA-OT pre-layout compact Markdown, veraPDF-validated PDF/A-3b \texttt{/AF} packaging, RFC~8785 JCS, Ed25519 signing, whole-PDF byte-range co-binding, and capability negotiation, \mbox{\texttt{pdf-ai-trust}} converts archival PDFs into cryptographically verifiable machine truth---delivering \textbf{-23.1\%} micro tokens vs.\ \texttt{pymupdf4llm}, \textbf{-12.5\%} vs.\ \texttt{Docling}, \textbf{100.0\%} structural fidelity, \textbf{7.7~ms} verification latency, statistical Q\&A accuracy parity with \texttt{Docling} (\textbf{94.2\%--98.1\%}, $p=0.785$), and \textbf{7/7} attack resistance.
+Unifying DITA-OT pre-layout compact Markdown, veraPDF-validated PDF/A-3b \texttt{/AF} packaging, RFC~8785 JCS, Ed25519 signing, whole-PDF byte-range co-binding, and capability negotiation turns archival PDFs into verifiable machine truth---delivering \textbf{-23.1\%} micro tokens vs.\ \texttt{pymupdf4llm}, \textbf{-12.5\%} vs.\ \texttt{Docling}, \textbf{100.0\%} structural fidelity, \textbf{7.7~ms} latency (\textbf{8,700$\times$} faster ingestion than CPU \texttt{Docling}), statistical Q\&A parity with \texttt{Docling} (\textbf{94.2\%--98.1\%}, $p=0.785$), and \textbf{7/7} attack resistance.
 
 \bibliographystyle{IEEEtran}
-{\scriptsize\bibliography{references}}
+{\scriptsize\linespread{0.88}\selectfont\bibliography{references}}
 
 \end{document}

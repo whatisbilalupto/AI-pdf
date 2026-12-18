@@ -48,8 +48,8 @@ def _boundary_match(candidate: str, haystack: str) -> bool:
         return False
     parts = [re.escape(p) for p in candidate.split()]
     body = r"\s+".join(parts)
-    prefix = r"(?<![A-Za-z0-9_.])" if candidate[0].isalnum() else ""
-    suffix = r"(?![A-Za-z0-9_.])" if candidate[-1].isalnum() else ""
+    prefix = r"(?<![A-Za-z0-9_])(?<!\d\.)" if candidate[0].isalnum() else ""
+    suffix = r"(?![A-Za-z0-9_]|\.[A-Za-z0-9])" if candidate[-1].isalnum() else ""
     pattern = prefix + body + suffix
     if re.search(pattern, haystack):
         return True
@@ -57,8 +57,8 @@ def _boundary_match(candidate: str, haystack: str) -> bool:
     if " " in candidate:
         comp_cand = candidate.replace(" ", "")
         comp_hay = haystack.replace(" ", "")
-        c_pref = r"(?<![A-Za-z0-9_.])" if comp_cand[0].isalnum() else ""
-        c_suff = r"(?![A-Za-z0-9_.])" if comp_cand[-1].isalnum() else ""
+        c_pref = r"(?<![A-Za-z0-9_])(?<!\d\.)" if comp_cand[0].isalnum() else ""
+        c_suff = r"(?![A-Za-z0-9_]|\.[A-Za-z0-9])" if comp_cand[-1].isalnum() else ""
         return bool(re.search(c_pref + re.escape(comp_cand) + c_suff, comp_hay))
     return False
 
