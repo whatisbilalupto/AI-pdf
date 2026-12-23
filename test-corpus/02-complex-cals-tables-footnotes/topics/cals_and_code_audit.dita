@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="cals-and-code-audit" xml:lang="en-US">
+  <title>CALS Span, Escaping, Codeblock, and Footnote Edge Cases</title>
+  <shortdesc>Audit fixture exercising morerows, namest/nameend, literal pipes, fenced codeblocks, and multiple footnotes.</shortdesc>
+  <body>
+    <section id="sec-cals">
+      <title>CALS Matrix with Combined morerows and namest/nameend</title>
+      <p>Parameter limits are governed by the primary specification<fn id="fn-spec">Measured at 25 C ambient temperature per ISO 19005-3 test conditions.</fn> and verified against the fallback rule<fn id="fn-fallback">Fallback mode triggers CONTROLLED_FALLBACK when capabilities are missing.</fn>.</p>
+      <table id="tbl-cals-audit">
+        <title>Audit Matrix With Literal Pipes and Spans</title>
+        <tgroup cols="4">
+          <colspec colname="c1" colnum="1" colwidth="1*"/>
+          <colspec colname="c2" colnum="2" colwidth="1*"/>
+          <colspec colname="c3" colnum="3" colwidth="1*"/>
+          <colspec colname="c4" colnum="4" colwidth="1*"/>
+          <thead>
+            <row>
+              <entry colname="c1" morerows="1">Subsystem</entry>
+              <entry namest="c2" nameend="c3">Control Limits</entry>
+              <entry colname="c4" morerows="1">Expression (with | pipe)</entry>
+            </row>
+            <row>
+              <entry colname="c2">Min</entry>
+              <entry colname="c3">Max</entry>
+            </row>
+          </thead>
+          <tbody>
+            <row>
+              <entry colname="c1" morerows="1">Gateway</entry>
+              <entry colname="c2">0</entry>
+              <entry colname="c3">64</entry>
+              <entry colname="c4">TRUSTED | REJECTED</entry>
+            </row>
+            <row>
+              <entry colname="c2">1</entry>
+              <entry colname="c3">100</entry>
+              <entry colname="c4">A | B | C</entry>
+            </row>
+            <row>
+              <entry colname="c1">Embedder</entry>
+              <entry namest="c2" nameend="c3">3.0.8 (PDFBox)</entry>
+              <entry colname="c4">SHA256 | Ed25519<fn id="fn-crypto">Ed25519 signatures must be exactly 64 bytes.</fn></entry>
+            </row>
+          </tbody>
+        </tgroup>
+      </table>
+    </section>
+
+    <section id="sec-code">
+      <title>Typed Fenced Codeblock with Blank Lines</title>
+      <p>The following Python snippet intentionally contains an empty line between statements:</p>
+      <codeblock outputclass="language-python">def verify_token(x: int) -> bool:
+    if x &lt;= 0:
+        return False
+
+    return True</codeblock>
+      <p>See also <xref href="#cals-and-code-audit/fn-spec" type="fn"/> and <xref href="#cals-and-code-audit/fn-crypto" type="fn"/>.</p>
+    </section>
+  </body>
+</topic>

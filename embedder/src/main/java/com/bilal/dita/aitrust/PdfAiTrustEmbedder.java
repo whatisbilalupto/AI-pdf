@@ -44,6 +44,7 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -307,8 +308,10 @@ public final class PdfAiTrustEmbedder {
                 sb.append("0");
             } else if (d == Math.rint(d) && Math.abs(d) < 9e15) {
                 sb.append((long) d);
+            } else if (Math.abs(d) >= 1e-6 && Math.abs(d) < 1e21) {
+                sb.append(BigDecimal.valueOf(d).stripTrailingZeros().toPlainString());
             } else {
-                sb.append(Double.toString(d));
+                sb.append(Double.toString(d).replace('E', 'e'));
             }
         } else if (value instanceof String) {
             appendJcsString(sb, (String) value);
@@ -425,7 +428,7 @@ public final class PdfAiTrustEmbedder {
 
             DublinCoreSchema dc = xmp.createAndAddDublinCoreSchema();
             dc.setTitle(docTitle);
-            dc.addCreator("bilal");
+            dc.addCreator("io.github.whatisbilalupto.pdf-ai-trust");
 
             XMPBasicSchema xmpBasic = xmp.createAndAddXMPBasicSchema();
             xmpBasic.setCreatorTool("io.github.whatisbilalupto.pdf-ai-trust");

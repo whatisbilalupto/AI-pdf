@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE map PUBLIC "-//OASIS//DTD DITA Map//EN" "map.dtd">
+<map id="complex-cals-audit-map" xml:lang="en-US">
+  <title>Complex CALS Tables, Literal Pipes, Codeblocks, and Footnotes Audit</title>
+  <topicref href="topics/cals_and_code_audit.dita"/>
+</map>

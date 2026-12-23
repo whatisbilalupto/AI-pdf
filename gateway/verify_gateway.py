@@ -21,11 +21,12 @@ import shutil
 import subprocess
 import time
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlparse
-from urllib.request import urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
@@ -104,6 +105,12 @@ def rfc8785_canonicalize(value: Any) -> str:
             return "0"
         if value.is_integer() and abs(value) < 9e15:
             return str(int(value))
+        if 1e-6 <= abs(value) < 1e21:
+            d = Decimal(str(value)).normalize()
+            s = format(d, "f")
+            if "." in s:
+                s = s.rstrip("0").rstrip(".")
+            return s
         return json.dumps(value)
     if isinstance(value, str):
         return _encode_jcs_string(value)
@@ -187,8 +194,18 @@ class VerificationGateway:
                 f"Refusing insecure or unsupported public key URL '{url}'. "
                 "Only https:// URLs are allowed (use --allow-insecure-local for localhost/127.0.0.1)."
             )
-        with urlopen(url, timeout=timeout) as resp:
-            raw = resp.read()
+
+        class _NoRedirectHandler(HTTPRedirectHandler):
+            def redirect_request(self, req: Request, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> None:
+                raise ValueError(f"HTTP redirects are disallowed for --public-key-url (redirected to '{newurl}')")
+
+        max_bytes = 65536
+        opener = build_opener(_NoRedirectHandler())
+        req = Request(url, headers={"Accept": "application/x-pem-file, text/plain;q=0.9"})
+        with opener.open(req, timeout=timeout) as resp:
+            raw = resp.read(max_bytes + 1)
+        if len(raw) > max_bytes:
+            raise ValueError(f"Public key response from '{url}' exceeds {max_bytes} byte limit")
         return raw.decode("utf-8")
 
     def _load_trusted_public_keys(self) -> Dict[str, Ed25519PublicKey]:
@@ -222,7 +239,10 @@ class VerificationGateway:
             elif Path(env_pub).is_file():
                 _add_pem(Path(env_pub).read_text(encoding="utf-8"))
 
-        if not trusted and self.keys_dir.is_dir():
+        explicit_pin = bool(
+            self.trusted_public_key_pem or self.trusted_public_key_path or self.trusted_public_key_url
+        )
+        if not trusted and not explicit_pin and self.keys_dir.is_dir():
             for pem_file in sorted(self.keys_dir.glob("*.pem")):
                 text = pem_file.read_text(encoding="utf-8", errors="ignore")
                 if "-----BEGIN PUBLIC KEY-----" in text:
@@ -458,7 +478,20 @@ class VerificationGateway:
                 )
             )
 
-        trusted_keys = self._load_trusted_public_keys()
+        try:
+            trusted_keys = self._load_trusted_public_keys()
+        except ValueError:
+            raise
+        except Exception as exc:
+            return _finish(
+                VerificationResult(
+                    TrustDecision.TRUST_REVOKED,
+                    f"Failed to load trusted public key: {exc}",
+                    integrity_record=record,
+                    doc_id=doc_id,
+                    key_id=key_id,
+                )
+            )
         if not key_id or key_id not in trusted_keys:
             return _finish(
                 VerificationResult(

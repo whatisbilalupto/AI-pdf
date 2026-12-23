@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 
-_HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 _FN_DEF_RE = re.compile(r"^\[\^([^\]]+)\]:\s*(.*)$")
 _FN_REF_RE = re.compile(r"\[\^([^\]]+)\](?!:)")
 _FENCE_RE = re.compile(r"^(`{3,}|~{3,})(.*)$")
@@ -220,7 +220,7 @@ def chunk_markdown(text: str, max_words: int = 320) -> List[Dict]:
     if not blocks:
         return []
 
-    headings = ["", "", ""]
+    headings = ["", "", "", "", "", ""]
     chunks: List[Dict] = []
     cur_parts: List[str] = []
     cur_wc = 0
@@ -246,7 +246,7 @@ def chunk_markdown(text: str, max_words: int = 320) -> List[Dict]:
             _flush()
             lvl = blk["level"]
             headings[lvl - 1] = blk["title"]
-            for deeper in range(lvl, 3):
+            for deeper in range(lvl, 6):
                 headings[deeper] = ""
             cur_crumb = _active_crumb()
             cur_parts.append(blk["text"])

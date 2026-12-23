@@ -236,10 +236,19 @@
     <xsl:value-of select="concat('dita_ot_version: &quot;', local:yaml-escape($dita.ot.version), '&quot;', $NL)"/>
     <xsl:text>---&#10;</xsl:text>
 
-    <!-- Collapse redundant blank lines to a single newline and strip trailing spaces -->
+    <!-- Collapse redundant blank lines outside fenced code blocks and strip trailing spaces -->
     <xsl:variable name="noTrailing" select="replace(string($bodyOut), '[ &#9;]+&#10;', '&#10;')"/>
-    <xsl:variable name="singleBreaks" select="replace($noTrailing, '&#10;{2,}', '&#10;')"/>
-    <xsl:value-of select="concat(replace($singleBreaks, '^\s+|\s+$', ''), $NL)"/>
+    <xsl:variable name="normalizedBody">
+      <xsl:analyze-string select="$noTrailing" regex="```[^\n]*\n[\s\S]*?\n```">
+        <xsl:matching-substring>
+          <xsl:value-of select="."/>
+        </xsl:matching-substring>
+        <xsl:non-matching-substring>
+          <xsl:value-of select="replace(., '&#10;{2,}', '&#10;')"/>
+        </xsl:non-matching-substring>
+      </xsl:analyze-string>
+    </xsl:variable>
+    <xsl:value-of select="concat(replace(string($normalizedBody), '^\s+|\s+$', ''), $NL)"/>
   </xsl:template>
 
   <!-- Suppress navigation/metadata/noise blocks -->
