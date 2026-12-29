@@ -42,11 +42,27 @@ def _start_key_server(routes: dict[str, bytes]) -> tuple[ThreadingHTTPServer, in
     return server, port
 
 
-def test_public_key_url_trusted_and_revoked() -> None:
-    if not SAMPLE_PDF.is_file() or not PUBLIC_KEY_PATH.is_file():
-        pytest.skip("Sample PDF or dev public key not present; run DITA-OT build first.")
+def _load_valid_pub_pem() -> bytes | None:
+    import os
 
-    valid_pem = PUBLIC_KEY_PATH.read_bytes()
+    env_pub = os.environ.get("AI_TRUST_PUBLIC_KEY", "").strip()
+    if env_pub:
+        if "-----BEGIN PUBLIC KEY-----" in env_pub:
+            return env_pub.encode("utf-8")
+        p = Path(env_pub)
+        if p.is_file():
+            return p.read_bytes()
+    for cand in (PUBLIC_KEY_PATH, REPO_ROOT / "keys" / "ci-public.pem"):
+        if cand.is_file():
+            return cand.read_bytes()
+    return None
+
+
+def test_public_key_url_trusted_and_revoked() -> None:
+    valid_pem = _load_valid_pub_pem()
+    if not SAMPLE_PDF.is_file() or valid_pem is None:
+        pytest.skip("Sample PDF or dev/CI public key not present; run DITA-OT build first.")
+
     wrong_key = Ed25519PrivateKey.generate().public_key()
     wrong_pem = wrong_key.public_bytes(
         encoding=serialization.Encoding.PEM,

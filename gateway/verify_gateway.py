@@ -232,21 +232,22 @@ class VerificationGateway:
         if self.trusted_public_key_url:
             _add_pem(self._fetch_public_key_from_url(self.trusted_public_key_url, self.allow_insecure_local))
 
-        env_pub = os.environ.get("AI_TRUST_PUBLIC_KEY", "").strip()
-        if env_pub:
-            if "-----BEGIN PUBLIC KEY-----" in env_pub:
-                _add_pem(env_pub)
-            elif Path(env_pub).is_file():
-                _add_pem(Path(env_pub).read_text(encoding="utf-8"))
-
         explicit_pin = bool(
             self.trusted_public_key_pem or self.trusted_public_key_path or self.trusted_public_key_url
         )
-        if not trusted and not explicit_pin and self.keys_dir.is_dir():
-            for pem_file in sorted(self.keys_dir.glob("*.pem")):
-                text = pem_file.read_text(encoding="utf-8", errors="ignore")
-                if "-----BEGIN PUBLIC KEY-----" in text:
-                    _add_pem(text)
+        if not explicit_pin:
+            env_pub = os.environ.get("AI_TRUST_PUBLIC_KEY", "").strip()
+            if env_pub:
+                if "-----BEGIN PUBLIC KEY-----" in env_pub:
+                    _add_pem(env_pub)
+                elif Path(env_pub).is_file():
+                    _add_pem(Path(env_pub).read_text(encoding="utf-8"))
+
+            if not trusted and self.keys_dir.is_dir():
+                for pem_file in sorted(self.keys_dir.glob("*.pem")):
+                    text = pem_file.read_text(encoding="utf-8", errors="ignore")
+                    if "-----BEGIN PUBLIC KEY-----" in text:
+                        _add_pem(text)
 
         return trusted
 

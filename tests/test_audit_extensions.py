@@ -87,9 +87,14 @@ def test_public_key_url_blocks_http_redirect() -> None:
         server.server_close()
 
 
-def test_public_key_url_empty_pem_does_not_fallback_to_local_keys() -> None:
+def test_public_key_url_empty_pem_does_not_fallback_to_local_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     if not SMOKE_PDF.is_file():
         pytest.skip("Primary smoke PDF not built")
+
+    # Simulate CI environment where AI_TRUST_PUBLIC_KEY is exported globally
+    dev_pub = REPO_ROOT / "keys" / "ai-trust-public.pem"
+    if dev_pub.is_file():
+        monkeypatch.setenv("AI_TRUST_PUBLIC_KEY", str(dev_pub))
 
     class EmptyPemHandler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
