@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="architecture-figures" xml:lang="en-US">
+  <title>1. Cryptographic Pipeline Architecture and Bound Figures</title>
+  <shortdesc>Illustrates three bound technical figures with explicit fig-id captions and five inline regulatory footnotes.</shortdesc>
+  <body>
+    <p>During DITA-OT publication, the visual representation and canonical AI representation diverge unless bound at build time<fn id="fn-build-bind">Binding occurs inside PdfAiTrustEmbedder before the final PDF/A-3b artifact leaves the CI runner.</fn>. To guarantee determinism, every digest is computed over canonical bytes using FIPS 180-4 SHA-256<fn id="fn-fips">FIPS 180-4 defines SHA-256 with a 256-bit output digest represented here as 64 lowercase hex characters.</fn>.</p>
+
+    <fig id="fig-trust-pipeline">
+      <title>End-to-End DITA-OT to Verification Gateway Trust Pipeline</title>
+      <image href="../images/trust_pipeline.png" placement="break" width="5.8in">
+        <alt>Diagram showing DITA-OT _MERGED.xml branching to Apache FOP PDF/A-3b and XSLT canonical-ai.md, sealed by PDFBox 3.0.8 and verified by Python gateway.</alt>
+      </image>
+    </fig>
+
+    <p>As depicted in <xref href="#architecture-figures/fig-trust-pipeline"/>, the gateway enforces Authentication First<fn id="fn-auth-first">Stage 3 verifies the 64-byte Ed25519 signature against pinned keys before trusting any hash fields or Markdown bytes.</fn> so attacker-controlled hashes cannot influence downstream decisions.</p>
+
+    <fig id="fig-byte-seal-layout">
+      <title>Whole-PDF Byte-Range Sealing Intervals Excluding Metadata Streams</title>
+      <image href="../images/byte_seal_layout.png" placement="break" width="5.8in">
+        <alt>Linear byte layout of PDF container highlighting sealed slices P[0:a0], P[a1:b0], and P[b1:L] surrounding uncompressed record and sig streams.</alt>
+      </image>
+    </fig>
+
+    <p>The byte-range interval model in <xref href="#architecture-figures/fig-byte-seal-layout"/> leaves zero unauthenticated slack bytes<fn id="fn-slack">Even a single trailing space inside integrity-record.json fails strict RFC 8785 byte equality at Stage 2.</fn>. Any incremental update appended after <codeph>%%EOF</codeph> changes the final slice <codeph>P[b1:L]</codeph> and invalidates <codeph>H_pdf</codeph>.</p>
+
+    <fig id="fig-chunking-flow">
+      <title>Structure-Aware Markdown Chunking with Footnote Co-Location</title>
+      <image href="../images/chunking_flow.png" placement="break" width="5.8in">
+        <alt>Flowchart showing YAML stripping followed by heading breadcrumb injection, table header repetition, atomic code preservation, and footnote co-location.</alt>
+      </image>
+    </fig>
+
+    <p>Downstream chunking (shown in <xref href="#architecture-figures/fig-chunking-flow"/>) relies on semantic footnote identifiers<fn id="fn-fn-coloc">DITA-OT appends _Connect_42_ prefixes during map merging; dita2canonical-md.xsl strips them deterministically.</fn> so inline markers stay co-located with their definitions in vector store chunks.</p>
+  </body>
+</topic>

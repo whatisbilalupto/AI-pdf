@@ -1,0 +1,36 @@
+# Limitations — `pdf-ai-trust`
+
+This document records the current architectural, operational, and evaluation limitations of `io.github.whatisbilalupto.pdf-ai-trust` v1.0.0.
+
+## 1. Source Format Coupling (DITA-OT Only)
+
+- Canonical layer generation (`xsl/dita2canonical-md.xsl`) operates exclusively on DITA-OT's pre-layout merged XML tree (`_MERGED.xml`).
+- Legacy or third-party PDFs authored in Microsoft Word, LaTeX, Adobe InDesign, or Google Docs cannot currently produce a build-time `canonical-ai.md` layer without a separate front-end adapter.
+- In heterogeneous enterprise RAG deployments, unsigned external PDFs (such as the IBM Docs benchmark PDF in `test-corpus/04-ibm-real-world/`) must fall back to layout extractors (e.g., Docling, `pymupdf4llm`) with explicit untrusted provenance tags.
+
+## 2. Single-Signer Trust Model
+
+- `integrity-record.json` binds a single `key_id` and a single 64-byte raw Ed25519 signature (`integrity-record.sig`).
+- Multi-party co-signing (e.g., author + legal reviewer + release engineer), threshold signatures, and X.509 certificate chains are not yet supported.
+
+## 3. No Built-In Key Revocation or Timestamping
+
+- Consumers pin public keys out-of-band (file, environment variable, or HTTPS URL). There is no built-in CRL, OCSP, or key-transparency check for compromised keys.
+- Signatures carry an informative `generated_utc` string inside `integrity-record.json` rather than an RFC 3161 cryptographic timestamp token; consequently, expired or rotated keys require external policy tracking.
+
+## 4. Verification Runtime Requirement
+
+- Standard desktop PDF viewers (Adobe Acrobat, Preview, Chrome PDFium) display the human-visible PDF/A-3b body and list `/AF` attachments, but they **do not** natively execute the `pdf-ai-trust` 6-stage verification gateway.
+- Enforcement requires routing ingestion through the Python gateway (`gateway/verify_gateway.py`) or a conforming port implementing identical `/AF -> xref` parsing, RFC 8785 JCS canonicalization, Ed25519 verification, and whole-PDF byte-range hashing.
+- Strict fail-closed behavior assumes the consumer does **not** implement legacy `PDFTextStripper` / `pypdf` fallback on `REJECTED` or `TRUST_REVOKED` verdicts.
+
+## 5. PDF/A-3b & Incremental Workflow Constraints
+
+- Any post-build PDF manipulation—including linearizing (`qpdf --linearize`), re-saving in Acrobat, adding digital annotations, or applying form fills—modifies container bytes outside `[a0, a1)` and `[b0, b1)` and intentionally invalidates `H_pdf`.
+- `pdf-ai-trust` therefore fits immutable, publish-once archival/enterprise documentation rather than interactive editable PDFs.
+
+## 6. Evaluation & Benchmark Scope
+
+- Our primary DITA-OT corpora cover narrative policy, CALS/simpletable/properties manuals, and figure/footnote/code documentation (synthetically authored) plus one external unmodified IBM Docs User's Guide (`AEM Guides` output) for cross-parser divergence.
+- CI evaluation executes the 52-question RAG benchmark with a **deterministic extractive mock LLM** so results remain reproducible without GPU/Ollama infrastructure; full generative Q&A scores require running `evaluation/rag_benchmark.py` locally with Ollama (`qwen2.5:7b-instruct-q4_K_M`, `llama3.1:8b-instruct-q4_K_M`).
+- Visual-to-semantic equivalence at **build time** (ensuring XSL-FO rendering does not silently drop a DITA element that XSLT emitted into `canonical-ai.md`) relies on the shared `_MERGED.xml` source tree rather than post-render OCR verification.

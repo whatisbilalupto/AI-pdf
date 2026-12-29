@@ -145,12 +145,15 @@ jobs:
           echo "AI_TRUST_PRIVATE_KEY=$PWD/keys/ci-private.pem" >> "$GITHUB_ENV"
           echo "AI_TRUST_PUBLIC_KEY=$PWD/keys/ci-public.pem" >> "$GITHUB_ENV"
 
-      - name: Compile test corpus (01-simple-narrative) with pdf-ai-trust
+      - name: Compile all DITA test corpora with pdf-ai-trust
         run: |
           .tools/dita-ot/bin/dita -i test-corpus/01-simple-narrative/policy.ditamap -f pdf-ai-trust -o out/01-simple-narrative
+          .tools/dita-ot/bin/dita -i test-corpus/02-complex-cals-tables-footnotes/complex_audit.ditamap -f pdf-ai-trust -o out/02-complex-cals-tables-footnotes
+          .tools/dita-ot/bin/dita -i test-corpus/02-table-heavy/tables_manual.ditamap -f pdf-ai-trust -o out/02-table-heavy
+          .tools/dita-ot/bin/dita -i test-corpus/03-figure-footnote-heavy/figures_footnotes.ditamap -f pdf-ai-trust -o out/03-figure-footnote-heavy
 
-      - name: Run Verification Gateway & Public Key URL pytest suite
-        run: pytest tests/test_challenges.py tests/test_gateway_url.py -v --junitxml=test-results.xml
+      - name: Run full pytest security, ablation & audit suite
+        run: pytest tests/ -v --junitxml=test-results.xml
 
       - name: Upload test results and compiled PDFs (plus public key only)
         if: always()

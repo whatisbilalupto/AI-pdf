@@ -265,34 +265,77 @@ pdf-ai-trust/
 ├── tests/
 │   ├── test_challenges.py                           # 7-scenario adversarial security & challenge suite (pytest)
 │   └── test_gateway_url.py                          # --public-key-url HTTPS enforcement & verification tests
-├── test-corpus/01-simple-narrative/                 # Smoke-test DITA map
+├── test-corpus/                                     # Multi-type DITA corpora + IBM Docs PDF (see test-corpus/README.md)
+│   ├── 01-simple-narrative/                         # Enterprise policy narrative
+│   ├── 02-complex-cals-tables-footnotes/            # CALS spans, literal pipes, codeblock & footnotes audit
+│   ├── 02-table-heavy/                              # 2 CALS tables (32-row split + spans), simpletable, properties
+│   ├── 03-figure-footnote-heavy/                    # 3 bound figures, 7 footnotes, dl lists, typed codeblocks
+│   └── 04-ibm-real-world/                           # External IBM Docs User's Guide (AEM Guides, unsigned PDF)
+├── evaluation/                                      # Reproducible RAG, ablation & performance benchmarks
+│   ├── questions.jsonl                              # 56-question QA dataset across 4 DITA corpora
+│   ├── rag_benchmark.py                             # 5-method parser comparison & Q&A sweep
+│   ├── performance.py                               # Build time, verify latency, size overhead & token savings
+│   ├── results.md & results.json                    # Generated parser-divergence & Q&A benchmark outputs
+│   ├── performance.md & performance.json            # Generated build/verify/size/token benchmark outputs
+│   └── security_ablation.md                         # Unsigned PDF/A-3b vs. sealed pdf-ai-trust ablation table
+├── docs/
+│   ├── THREAT_MODEL.md                              # Formal adversary model, trust assumptions & stage mapping
+│   └── LIMITATIONS.md                               # Architectural, operational & evaluation limitations
 ├── registry/io.github.whatisbilalupto.pdf-ai-trust.json # DITA-OT Registry JSON manifest
 └── scripts/
     ├── setup_env.ps1                                # Self-contained Windows toolchain setup
     ├── repro_mac.sh                                 # macOS toolchain & build helper
+    ├── generate_03_images.py                        # Diagram generator for 03-figure-footnote-heavy
+    ├── fetch_ibm_corpus.sh                          # Re-fetch helper for external IBM Docs PDF
     ├── package_plugin.py                            # Deterministic ZIP packager + registry SHA-256 updater
     └── test_local_registry.ps1                      # End-to-end local DITA-OT registry install & smoke test
 ```
 
 ---
 
-## 6. Security Verification Summary
+## 6. Security Verification, Test Corpus & Performance Summary
 
-### Security Challenge Suite (`tests/test_challenges.py` & `tests/test_gateway_url.py`)
+### Test Corpus ([`test-corpus/README.md`](test-corpus/README.md))
 
-| Scenario | Adversarial Test Condition | Caught By | Decision |
+| Corpus | Type | Key Structures | `veraPDF 1.30.4` PDF/A-3b |
+|---|---|---|---|
+| `01-simple-narrative` | Enterprise Policy | Headings, nested lists, notes, `codeph` | **PASS** (`3b`) |
+| `02-complex-cals-tables-footnotes` | Audit Fixture | CALS `morerows`/`namest`/`nameend`, literal `\|`, codeblock, 3 footnotes | **PASS** (`3b`) |
+| `02-table-heavy` | Reference Manual | 2 CALS tables (32-row split + spans), `<simpletable>`, `<properties>` | **PASS** (`3b`) |
+| `03-figure-footnote-heavy` | Architecture Guide | 3 bound `<fig>` captions, 7 `<fn>` footnotes, 2 `<dl>` lists, 2 codeblocks | **PASS** (`3b`) |
+| `04-ibm-real-world` | IBM Docs User's Guide | Unmodified external `AEM Guides` PDF (25 pp., 10 tables; parser divergence only) | N/A (external) |
+
+### Security Challenge Suite & Ablation (`tests/test_challenges.py`, [`evaluation/security_ablation.md`](evaluation/security_ablation.md))
+
+See also [**Threat Model**](docs/THREAT_MODEL.md) and [**Limitations**](docs/LIMITATIONS.md).
+
+| Scenario | Adversarial Test Condition | Unsigned PDF/A-3b (`/AF` only) | Sealed `pdf-ai-trust` (Caught By) |
 |---|---|---|---|
 | **Happy Path** | Valid signed PDF/A-3b `/AF` container | — | `TRUSTED` |
-| **Challenge 1** | Visible text/bytes altered post-signing | Whole-PDF SHA-256 (`sealed_pdf_sha256`) | `REJECTED` |
-| **Challenge 2** | `canonical-ai.md` altered + SHA-256 recomputed without key | Stage 3 Ed25519 signature check | `TRUST_REVOKED` |
-| **Challenge 3** | Signed manifest `schema_version` bumped to `"9.9.0"` | Stage 5 schema negotiation | `CONTROLLED_FALLBACK` |
-| **Challenge 4** | Consumer lacks required `"gfm_tables"` capability | Stage 5 capability enforcement | `CONTROLLED_FALLBACK` |
-| **Challenge 5** | Opaque white rectangle incremental overlay (`saveIncr()`) | Whole-PDF byte-range seal (`P_sealed`) | `REJECTED` |
-| **Challenge 6** | Earlier decoy `integrity-record.json` / 65B `.sig` / JCS padding | `/Catalog -> /AF -> xref` spans & JCS check | `REJECTED` / `TRUST_REVOKED` |
-| **URL Key Fetch** | HTTPS enforcement, valid key vs. mismatched key via `--public-key-url` | `_fetch_public_key_from_url` & Ed25519 check | `TRUSTED` / `TRUST_REVOKED` |
+| **Challenge 1** | Visible text/bytes altered post-signing | ACCEPTED *(blind)* | `REJECTED` (**Stage 4**: `sealed_pdf_sha256`) |
+| **Challenge 2** | `canonical-ai.md` altered + SHA-256 recomputed without key | — | `TRUST_REVOKED` (**Stage 3**: Ed25519 verify) |
+| **Challenge 3** | Signed manifest `schema_version` bumped to `"9.9.0"` | — | `CONTROLLED_FALLBACK` (**Stage 5**: schema) |
+| **Challenge 4** | Consumer lacks required `"gfm_tables"` capability | — | `CONTROLLED_FALLBACK` (**Stage 5**: caps) |
+| **Challenge 5** | Opaque white rectangle incremental overlay (`saveIncr()`) | ACCEPTED *(blind)* | `REJECTED` (**Stage 4**: `P_sealed` byte seal) |
+| **Challenge 6** | Decoy `/AF` entry / earlier decoy bytes / 65B `.sig` / JCS pad | ACCEPTED *(spoofed)* | `REJECTED` (**Stage 1**: `/AF` + xref / **Stage 2**: JCS) |
+| **URL Key Fetch** | HTTPS enforcement, valid vs. mismatched key via `--public-key-url` | — | `TRUSTED` / `TRUST_REVOKED` |
+
+### Performance & Overhead ([`evaluation/performance.md`](evaluation/performance.md), [`evaluation/results.md`](evaluation/results.md))
+
+Pure-Python `gateway.verify()` achieves **mean 11.22 ms | p50 10.69 ms | p95 14.05 ms** across 200 runs (50 iterations/doc, zero JVM subprocesses).
+
+| Document | `pdf2` (s) | `pdf-ai-trust` (s) | Verify p50 / p95 / Mean (ms) | Sealed PDF (B) | Overhead* | Tokens (`can` / `pypdf` / `pymupdf4llm`) | Chunks (Avg Wds) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `01-simple-narrative` | 14.78 | 12.54 | 9.54 / 13.16 / 10.05 | 62,039 | +430.7% | 268 / 331 / 368 (**-27.2%**) | 4 (53.5) |
+| `02-complex-cals-tables-footnotes` | 11.47 | 10.93 | 9.69 / 13.74 / 11.46 | 60,458 | +501.5% | 306 / 310 / 377 (**-18.8%**) | 5 (53.8) |
+| `02-table-heavy` | 8.54 | 9.73 | 10.44 / 12.64 / 10.47 | 73,675 | +323.9% | 1,587 / 1,600 / 2,027 (**-21.7%**) | 9 (84.6) |
+| `03-figure-footnote-heavy` | 8.17 | 10.18 | 12.32 / 15.51 / 12.89 | 226,289 | +37.8% | 982 / 1,197 / 1,227 (**-20.0%**) | 7 (93.7) |
+
+*\*Fixed ~50 KB PDF/A-3b archival overhead comes from embedded DejaVu TrueType fonts, ICC output intent, and XMP metadata; `integrity-record.json` (~718 B) and `.sig` (64 B) are negligible. Token counts use `tiktoken` (`cl100k_base`).*
 
 ---
 
 ## 7. License
 
 Licensed under the [**Apache License 2.0**](plugins/io.github.whatisbilalupto.pdf-ai-trust/LICENSE).
+

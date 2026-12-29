@@ -7,6 +7,7 @@ tests/test_grader.py
 test-corpus/02-complex-tables/
 test-corpus/03-figures-footnotes/
 test-corpus/04-enterprise-mixed/
+test-corpus/04-ibm-real-world/*.pdf
 test-corpus-external/
 REPORT*.md
 claims-validation-plan.md

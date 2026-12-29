@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE map PUBLIC "-//OASIS//DTD DITA Map//EN" "map.dtd">
+<map id="table-heavy-benchmark-map" xml:lang="en-US">
+  <title>Enterprise Cryptographic Controls &amp; SLA Reference Manual</title>
+  <topicmeta>
+    <author>bilal</author>
+    <critdates>
+      <created date="2026-12-29"/>
+    </critdates>
+    <prodinfo>
+      <prodname>pdf-ai-trust Table-Heavy Evaluation Corpus</prodname>
+      <vrmlist>
+        <vrm version="1" release="0" modification="0"/>
+      </vrmlist>
+    </prodinfo>
+  </topicmeta>
+  <topicref href="topics/cals_matrix_and_splits.dita"/>
+  <topicref href="topics/simpletable_and_properties.dita"/>
+</map>

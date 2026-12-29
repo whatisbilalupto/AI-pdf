@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="glossary-and-code" xml:lang="en-US">
+  <title>2. Terminology, Definition Lists, and Verification Code</title>
+  <shortdesc>Provides formal definition lists (dl), executable verification snippets, and additional inline footnotes.</shortdesc>
+  <body>
+    <section id="sec-dl-terms">
+      <title>2.1 Core Security Definitions</title>
+      <p>The following definitions govern cross-implementation compatibility<fn id="fn-interop">Java (PdfAiTrustEmbedder) and Python (verify_gateway.py) must emit byte-identical RFC 8785 JCS strings for any integrity record.</fn> across build and verification tiers:</p>
+      <dl id="dl-security-terms">
+        <dlentry>
+          <dt>H_pdf (sealed_pdf_sha256)</dt>
+          <dd>Lowercase SHA-256 digest of the concatenated PDF byte slices outside the uncompressed integrity-record.json and integrity-record.sig streams.</dd>
+        </dlentry>
+        <dlentry>
+          <dt>H_can (canonical_layer_sha256)</dt>
+          <dd>Lowercase SHA-256 digest of the UTF-8 encoded canonical-ai.md attachment including YAML frontmatter.</dd>
+        </dlentry>
+        <dlentry>
+          <dt>H_man (manifest_sha256)</dt>
+          <dd>Lowercase SHA-256 digest of the RFC 8785 canonical negotiation-manifest.json payload.</dd>
+        </dlentry>
+        <dlentry>
+          <dt>H_bind (whole_document_binding_sha256)</dt>
+          <dd>Composite digest SHA-256(H_pdf || H_can || H_man) binding visual, semantic, and capability layers atomically.</dd>
+        </dlentry>
+        <dlentry>
+          <dt>key_id</dt>
+          <dd>SHA-256 hex digest of the DER-encoded X.509 SubjectPublicKeyInfo representation of the publisher Ed25519 public key.</dd>
+        </dlentry>
+      </dl>
+    </section>
+
+    <section id="sec-dl-states">
+      <title>2.2 Gateway Terminal Decisions</title>
+      <dl id="dl-states">
+        <dlentry>
+          <dt>TRUSTED</dt>
+          <dd>All 6 verification stages passed; payload_for_llm is released with leading YAML stripped.</dd>
+        </dlentry>
+        <dlentry>
+          <dt>REJECTED</dt>
+          <dd>Structural /AF tampering, invalid xref offset, JCS padding, or SHA-256 seal mismatch detected.</dd>
+        </dlentry>
+        <dlentry>
+          <dt>TRUST_REVOKED</dt>
+          <dd>Unknown key_id, unsupported signature_algorithm, or failed Ed25519 signature verification.</dd>
+        </dlentry>
+        <dlentry>
+          <dt>CONTROLLED_FALLBACK</dt>
+          <dd>Cryptographically valid PDF whose schema_version or required_capabilities cannot be satisfied by the consumer.</dd>
+        </dlentry>
+      </dl>
+    </section>
+
+    <section id="sec-code-examples">
+      <title>2.3 Reference Verification Snippets</title>
+      <p>Use the Python API below to enforce fail-closed ingestion before passing context to any LLM<fn id="fn-fail-closed">Never fall back to raw pypdf scraping when a signed document returns REJECTED or TRUST_REVOKED.</fn>:</p>
+      <codeblock outputclass="language-python">from pathlib import Path
+from gateway.verify_gateway import TrustDecision, VerificationGateway
+
+gw = VerificationGateway(trusted_public_key_path=Path("keys/ai-trust-public.pem"))
+res = gw.verify(Path("out/03-figure-footnote-heavy/figures_footnotes.pdf"))
+
+if res.status != TrustDecision.TRUSTED:
+    raise RuntimeError(f"Blocked ({res.status.value}): {res.reason}")
+
+prompt_context = res.payload_for_llm</codeblock>
+      <p>Equivalent CLI invocation using a pinned public key file:</p>
+      <codeblock outputclass="language-bash">python gateway/verify_gateway.py \
+  out/03-figure-footnote-heavy/figures_footnotes.pdf \
+  --pubkey keys/ai-trust-public.pem</codeblock>
+      <p>Cross-reference check: see <xref href="#architecture-figures/fn-auth-first" type="fn"/> and <xref href="#glossary-and-code/fn-interop" type="fn"/>.</p>
+    </section>
+  </body>
+</topic>

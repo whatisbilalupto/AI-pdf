@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="cals-matrix-and-splits" xml:lang="en-US">
+  <title>1. CALS Control Matrices and Multi-Page SLA Tables</title>
+  <shortdesc>Complex CALS tables exercising colspec, horizontal namest/nameend spans, vertical morerows spans, literal pipes, and multi-page row splitting.</shortdesc>
+  <body>
+    <section id="sec-cals-spanning">
+      <title>1.1 Regional Verification Tier Matrix</title>
+      <p>Every sovereign deployment region enforces strict cryptographic verification quotas<fn id="fn-tbl-quota">Quotas are enforced per tenant gateway cluster on a rolling 60-second window with zero burst grace for unverified PDFs.</fn> and deterministic fallback SLAs. Literal vertical bar operators indicate logical alternatives inside control expressions.</p>
+      <table id="tbl-regional-matrix">
+        <title>Regional Verification Quotas and Signing Profiles</title>
+        <tgroup cols="5">
+          <colspec colname="c1" colnum="1" colwidth="1.3*"/>
+          <colspec colname="c2" colnum="2" colwidth="1.0*"/>
+          <colspec colname="c3" colnum="3" colwidth="1.0*"/>
+          <colspec colname="c4" colnum="4" colwidth="1.1*"/>
+          <colspec colname="c5" colnum="5" colwidth="1.6*"/>
+          <thead>
+            <row>
+              <entry colname="c1" morerows="1">Region Group</entry>
+              <entry namest="c2" nameend="c3">Latency Targets (ms)</entry>
+              <entry colname="c4" morerows="1">Max PDF (MB)</entry>
+              <entry colname="c5" morerows="1">Allowed Decision Policy</entry>
+            </row>
+            <row>
+              <entry colname="c2">p50</entry>
+              <entry colname="c3">p95</entry>
+            </row>
+          </thead>
+          <tbody>
+            <row>
+              <entry colname="c1" morerows="1">EU Sovereign (eu-central-1)</entry>
+              <entry colname="c2">6.4</entry>
+              <entry colname="c3">11.2</entry>
+              <entry colname="c4">25</entry>
+              <entry colname="c5">TRUSTED | REJECTED</entry>
+            </row>
+            <row>
+              <entry colname="c2">7.1</entry>
+              <entry colname="c3">12.0</entry>
+              <entry colname="c4">50</entry>
+              <entry colname="c5">TRUSTED | TRUST_REVOKED</entry>
+            </row>
+            <row>
+              <entry colname="c1" morerows="1">US Federal (us-gov-east-1)</entry>
+              <entry colname="c2">5.8</entry>
+              <entry colname="c3">10.5</entry>
+              <entry colname="c4">20</entry>
+              <entry colname="c5">TRUSTED | REJECTED | HALT</entry>
+            </row>
+            <row>
+              <entry colname="c2">8.2</entry>
+              <entry colname="c3">14.3</entry>
+              <entry colname="c4">100</entry>
+              <entry colname="c5">CONTROLLED_FALLBACK</entry>
+            </row>
+            <row>
+              <entry colname="c1">APAC Standard (ap-south-1)</entry>
+              <entry namest="c2" nameend="c3">9.5 (unified target)</entry>
+              <entry colname="c4">40</entry>
+              <entry colname="c5">TRUSTED | CONTROLLED_FALLBACK<fn id="fn-apac">APAC Standard routes unrecognized schema versions to a quarantined review queue instead of immediate drop.</fn></entry>
+            </row>
+          </tbody>
+        </tgroup>
+      </table>
+    </section>
+
+    <section id="sec-cals-split">
+      <title>1.2 Cryptographic Verification Error Catalog (Split-Table Stress Test)</title>
+      <p>The following 32-row CALS table intentionally spans multiple rendered pages and exceeds typical chunker word budgets so header repetition and cell boundary preservation are exercised under both PDF pagination and Markdown chunking.</p>
+      <table id="tbl-error-catalog">
+        <title>Verification Gateway Error Codes and Remediation Actions</title>
+        <tgroup cols="4">
+          <colspec colname="e1" colnum="1" colwidth="0.9*"/>
+          <colspec colname="e2" colnum="2" colwidth="0.9*"/>
+          <colspec colname="e3" colnum="3" colwidth="1.2*"/>
+          <colspec colname="e4" colnum="4" colwidth="2.0*"/>
+          <thead>
+            <row>
+              <entry colname="e1">Error Code</entry>
+              <entry colname="e2">Stage</entry>
+              <entry colname="e3">Terminal State</entry>
+              <entry colname="e4">Trigger Condition &amp; Operator Action</entry>
+            </row>
+          </thead>
+          <tbody>
+            <row><entry colname="e1">ERR-101</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Missing PDF/A-3 /AF catalog array; re-run DITA-OT pdf-ai-trust build.</entry></row>
+            <row><entry colname="e1">ERR-102</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Missing canonical-ai.md /Alternative attachment in /AF array.</entry></row>
+            <row><entry colname="e1">ERR-103</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Missing integrity-record.json /Data stream; quarantine document.</entry></row>
+            <row><entry colname="e1">ERR-104</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Missing integrity-record.sig 64-byte signature stream.</entry></row>
+            <row><entry colname="e1">ERR-105</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Missing negotiation-manifest.json schema declaration file.</entry></row>
+            <row><entry colname="e1">ERR-106</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Duplicate /AF entry filename detected (shadow attachment attack).</entry></row>
+            <row><entry colname="e1">ERR-107</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">/EF /F and /EF /UF indirect references diverge for the same file.</entry></row>
+            <row><entry colname="e1">ERR-108</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Invalid /AFRelationship value; expected /Alternative or /Data.</entry></row>
+            <row><entry colname="e1">ERR-109</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Compressed /Filter present on integrity-record.json stream.</entry></row>
+            <row><entry colname="e1">ERR-110</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Compressed /Filter present on integrity-record.sig stream.</entry></row>
+            <row><entry colname="e1">ERR-111</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Signature stream length is not exactly 64 bytes (e.g. 65B padding).</entry></row>
+            <row><entry colname="e1">ERR-112</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Object ID absent from authoritative PDF xref table.</entry></row>
+            <row><entry colname="e1">ERR-113</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">xref offset does not point to expected indirect obj header.</entry></row>
+            <row><entry colname="e1">ERR-114</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Declared /Length mismatches actual decoded stream byte length.</entry></row>
+            <row><entry colname="e1">ERR-115</entry><entry colname="e2">Stage 1</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Missing closing endstream delimiter immediately after stream body.</entry></row>
+            <row><entry colname="e1">ERR-201</entry><entry colname="e2">Stage 2</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Malformed UTF-8 or invalid JSON syntax in integrity-record.json.</entry></row>
+            <row><entry colname="e1">ERR-202</entry><entry colname="e2">Stage 2</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Non-canonical key ordering violates RFC 8785 UTF-16 sort order.</entry></row>
+            <row><entry colname="e1">ERR-203</entry><entry colname="e2">Stage 2</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Trailing whitespace padding detected inside integrity-record.json.</entry></row>
+            <row><entry colname="e1">ERR-204</entry><entry colname="e2">Stage 2</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Forbidden NaN or Infinity literal in integrity metadata.</entry></row>
+            <row><entry colname="e1">ERR-301</entry><entry colname="e2">Stage 3</entry><entry colname="e3">TRUST_REVOKED</entry><entry colname="e4">Unsupported signature_algorithm; only Ed25519 is accepted.</entry></row>
+            <row><entry colname="e1">ERR-302</entry><entry colname="e2">Stage 3</entry><entry colname="e3">TRUST_REVOKED</entry><entry colname="e4">Unknown key_id absent from pinned out-of-band key store.</entry></row>
+            <row><entry colname="e1">ERR-303</entry><entry colname="e2">Stage 3</entry><entry colname="e3">TRUST_REVOKED</entry><entry colname="e4">Ed25519 signature verification failed over integrity-record.json.</entry></row>
+            <row><entry colname="e1">ERR-304</entry><entry colname="e2">Stage 3</entry><entry colname="e3">TRUST_REVOKED</entry><entry colname="e4">Public key URL fetch returned non-PEM body or wrong key.</entry></row>
+            <row><entry colname="e1">ERR-305</entry><entry colname="e2">Stage 3</entry><entry colname="e3">TRUST_REVOKED</entry><entry colname="e4">Insecure http:// key URL refused without local override flag.</entry></row>
+            <row><entry colname="e1">ERR-401</entry><entry colname="e2">Stage 4</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Unsupported sealing_mode; require whole-pdf-byterange-v1.</entry></row>
+            <row><entry colname="e1">ERR-402</entry><entry colname="e2">Stage 4</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Whole-PDF SHA-256 mismatch (byte edit, overlay, or append).</entry></row>
+            <row><entry colname="e1">ERR-403</entry><entry colname="e2">Stage 4</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Canonical AI layer canonical_layer_sha256 digest mismatch.</entry></row>
+            <row><entry colname="e1">ERR-404</entry><entry colname="e2">Stage 4</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Negotiation manifest manifest_sha256 digest mismatch.</entry></row>
+            <row><entry colname="e1">ERR-405</entry><entry colname="e2">Stage 4</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Whole-document co-binding digest H_bind mismatch.</entry></row>
+            <row><entry colname="e1">ERR-501</entry><entry colname="e2">Stage 5</entry><entry colname="e3">CONTROLLED_FALLBACK</entry><entry colname="e4">Manifest schema_version unsupported by consumer gateway.</entry></row>
+            <row><entry colname="e1">ERR-502</entry><entry colname="e2">Stage 5</entry><entry colname="e3">CONTROLLED_FALLBACK</entry><entry colname="e4">Consumer lacks one or more required_capabilities entries.</entry></row>
+            <row><entry colname="e1">ERR-503</entry><entry colname="e2">Stage 5</entry><entry colname="e3">REJECTED</entry><entry colname="e4">Malformed JSON in negotiation-manifest.json payload.</entry></row>
+          </tbody>
+        </tgroup>
+      </table>
+    </section>
+  </body>
+</topic>

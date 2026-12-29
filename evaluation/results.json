@@ -1,0 +1,2383 @@
+{
+  "token_method": "tiktoken (cl100k_base)",
+  "llm_mode": "deterministic_mock",
+  "question_count": 56,
+  "documents": {
+    "01-simple-narrative": {
+      "type": "Narrative Policy",
+      "pdf": "out/01-simple-narrative/policy.pdf",
+      "methods": {
+        "canonical-ai.md": {
+          "levenshtein_similarity": 1.0,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 0,
+          "footnotes_total": 0,
+          "tokens": 268,
+          "chars": 1201
+        },
+        "pypdf": {
+          "levenshtein_similarity": 0.7663,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 0,
+          "footnotes_total": 0,
+          "tokens": 331,
+          "chars": 1465
+        },
+        "pdfplumber": {
+          "levenshtein_similarity": 0.776,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 0,
+          "footnotes_total": 0,
+          "tokens": 306,
+          "chars": 1470
+        },
+        "PyMuPDF": {
+          "levenshtein_similarity": 0.7663,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 0,
+          "footnotes_total": 0,
+          "tokens": 335,
+          "chars": 1468
+        },
+        "pymupdf4llm": {
+          "levenshtein_similarity": 0.7735,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 0,
+          "footnotes_total": 0,
+          "tokens": 368,
+          "chars": 1639
+        }
+      }
+    },
+    "02-complex-cals-tables-footnotes": {
+      "type": "CALS/Code Audit Fixture",
+      "pdf": "out/02-complex-cals-tables-footnotes/complex_audit.pdf",
+      "methods": {
+        "canonical-ai.md": {
+          "levenshtein_similarity": 1.0,
+          "table_cells_correct": 12,
+          "table_cells_total": 12,
+          "footnotes_bound": 3,
+          "footnotes_total": 3,
+          "tokens": 306,
+          "chars": 1140
+        },
+        "pypdf": {
+          "levenshtein_similarity": 0.7363,
+          "table_cells_correct": 6,
+          "table_cells_total": 12,
+          "footnotes_bound": 0,
+          "footnotes_total": 3,
+          "tokens": 310,
+          "chars": 1216
+        },
+        "pdfplumber": {
+          "levenshtein_similarity": 0.7357,
+          "table_cells_correct": 8,
+          "table_cells_total": 12,
+          "footnotes_bound": 0,
+          "footnotes_total": 3,
+          "tokens": 293,
+          "chars": 1204
+        },
+        "PyMuPDF": {
+          "levenshtein_similarity": 0.7373,
+          "table_cells_correct": 3,
+          "table_cells_total": 12,
+          "footnotes_bound": 0,
+          "footnotes_total": 3,
+          "tokens": 314,
+          "chars": 1220
+        },
+        "pymupdf4llm": {
+          "levenshtein_similarity": 0.7287,
+          "table_cells_correct": 8,
+          "table_cells_total": 12,
+          "footnotes_bound": 0,
+          "footnotes_total": 3,
+          "tokens": 377,
+          "chars": 1403
+        }
+      }
+    },
+    "02-table-heavy": {
+      "type": "Table-Heavy Manual (32-row split + spans)",
+      "pdf": "out/02-table-heavy/tables_manual.pdf",
+      "methods": {
+        "canonical-ai.md": {
+          "levenshtein_similarity": 1.0,
+          "table_cells_correct": 187,
+          "table_cells_total": 187,
+          "footnotes_bound": 2,
+          "footnotes_total": 2,
+          "tokens": 1587,
+          "chars": 5984
+        },
+        "pypdf": {
+          "levenshtein_similarity": 0.7909,
+          "table_cells_correct": 120,
+          "table_cells_total": 187,
+          "footnotes_bound": 0,
+          "footnotes_total": 2,
+          "tokens": 1600,
+          "chars": 6352
+        },
+        "pdfplumber": {
+          "levenshtein_similarity": 0.7844,
+          "table_cells_correct": 118,
+          "table_cells_total": 187,
+          "footnotes_bound": 0,
+          "footnotes_total": 2,
+          "tokens": 1552,
+          "chars": 6369
+        },
+        "PyMuPDF": {
+          "levenshtein_similarity": 0.7917,
+          "table_cells_correct": 43,
+          "table_cells_total": 187,
+          "footnotes_bound": 0,
+          "footnotes_total": 2,
+          "tokens": 1734,
+          "chars": 6362
+        },
+        "pymupdf4llm": {
+          "levenshtein_similarity": 0.7588,
+          "table_cells_correct": 118,
+          "table_cells_total": 187,
+          "footnotes_bound": 0,
+          "footnotes_total": 2,
+          "tokens": 2027,
+          "chars": 7104
+        }
+      }
+    },
+    "03-figure-footnote-heavy": {
+      "type": "Figures, Footnotes, DL & Code",
+      "pdf": "out/03-figure-footnote-heavy/figures_footnotes.pdf",
+      "methods": {
+        "canonical-ai.md": {
+          "levenshtein_similarity": 1.0,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 7,
+          "footnotes_total": 7,
+          "tokens": 982,
+          "chars": 4356
+        },
+        "pypdf": {
+          "levenshtein_similarity": 0.5309,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 0,
+          "footnotes_total": 7,
+          "tokens": 1197,
+          "chars": 4852
+        },
+        "pdfplumber": {
+          "levenshtein_similarity": 0.5267,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 0,
+          "footnotes_total": 7,
+          "tokens": 1096,
+          "chars": 4873
+        },
+        "PyMuPDF": {
+          "levenshtein_similarity": 0.5309,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 0,
+          "footnotes_total": 7,
+          "tokens": 1203,
+          "chars": 4857
+        },
+        "pymupdf4llm": {
+          "levenshtein_similarity": 0.5298,
+          "table_cells_correct": 0,
+          "table_cells_total": 0,
+          "footnotes_bound": 0,
+          "footnotes_total": 7,
+          "tokens": 1227,
+          "chars": 5245
+        }
+      }
+    }
+  },
+  "aggregate_parser_metrics": {
+    "canonical-ai.md": {
+      "mean_levenshtein": 1.0,
+      "table_cells_correct": 199,
+      "table_cells_total": 199,
+      "table_cell_accuracy_pct": 100.0,
+      "footnotes_bound": 12,
+      "footnotes_total": 12,
+      "footnote_binding_pct": 100.0,
+      "total_tokens": 3143
+    },
+    "pypdf": {
+      "mean_levenshtein": 0.7061,
+      "table_cells_correct": 126,
+      "table_cells_total": 199,
+      "table_cell_accuracy_pct": 63.3,
+      "footnotes_bound": 0,
+      "footnotes_total": 12,
+      "footnote_binding_pct": 0.0,
+      "total_tokens": 3438
+    },
+    "pdfplumber": {
+      "mean_levenshtein": 0.7057,
+      "table_cells_correct": 126,
+      "table_cells_total": 199,
+      "table_cell_accuracy_pct": 63.3,
+      "footnotes_bound": 0,
+      "footnotes_total": 12,
+      "footnote_binding_pct": 0.0,
+      "total_tokens": 3247
+    },
+    "PyMuPDF": {
+      "mean_levenshtein": 0.7066,
+      "table_cells_correct": 46,
+      "table_cells_total": 199,
+      "table_cell_accuracy_pct": 23.1,
+      "footnotes_bound": 0,
+      "footnotes_total": 12,
+      "footnote_binding_pct": 0.0,
+      "total_tokens": 3586
+    },
+    "pymupdf4llm": {
+      "mean_levenshtein": 0.6977,
+      "table_cells_correct": 126,
+      "table_cells_total": 199,
+      "table_cell_accuracy_pct": 63.3,
+      "footnotes_bound": 0,
+      "footnotes_total": 12,
+      "footnote_binding_pct": 0.0,
+      "total_tokens": 3999
+    }
+  },
+  "ibm_real_world_divergence": {
+    "pdf": "test-corpus/04-ibm-real-world/ibm_csl_users_guide_funuga10.pdf",
+    "reference_proxy": "PyMuPDF",
+    "methods": {
+      "pypdf": {
+        "similarity_vs_pymupdf": 0.9991,
+        "tokens": 10120,
+        "chars": 46785
+      },
+      "pdfplumber": {
+        "similarity_vs_pymupdf": 0.9784,
+        "tokens": 9311,
+        "chars": 44243
+      },
+      "PyMuPDF": {
+        "similarity_vs_pymupdf": 1.0,
+        "tokens": 10091,
+        "chars": 46772
+      },
+      "pymupdf4llm": {
+        "similarity_vs_pymupdf": 0.976,
+        "tokens": 9935,
+        "chars": 48596
+      }
+    }
+  },
+  "qa_summary": {
+    "canonical-ai.md": {
+      "Correct": 56,
+      "Hallucinated": 0,
+      "Refused": 0,
+      "Wrong Source": 0,
+      "total": 56,
+      "accuracy_pct": 100.0,
+      "by_category": {
+        "factoid": {
+          "Correct": 17,
+          "Total": 17
+        },
+        "table_lookup": {
+          "Correct": 24,
+          "Total": 24
+        },
+        "footnote": {
+          "Correct": 12,
+          "Total": 12
+        },
+        "figure_caption": {
+          "Correct": 3,
+          "Total": 3
+        }
+      }
+    },
+    "pypdf": {
+      "Correct": 25,
+      "Hallucinated": 3,
+      "Refused": 4,
+      "Wrong Source": 24,
+      "total": 56,
+      "accuracy_pct": 44.6,
+      "by_category": {
+        "factoid": {
+          "Correct": 14,
+          "Total": 17
+        },
+        "table_lookup": {
+          "Correct": 11,
+          "Total": 24
+        },
+        "footnote": {
+          "Correct": 0,
+          "Total": 12
+        },
+        "figure_caption": {
+          "Correct": 0,
+          "Total": 3
+        }
+      }
+    },
+    "pdfplumber": {
+      "Correct": 28,
+      "Hallucinated": 3,
+      "Refused": 3,
+      "Wrong Source": 22,
+      "total": 56,
+      "accuracy_pct": 50.0,
+      "by_category": {
+        "factoid": {
+          "Correct": 16,
+          "Total": 17
+        },
+        "table_lookup": {
+          "Correct": 12,
+          "Total": 24
+        },
+        "footnote": {
+          "Correct": 0,
+          "Total": 12
+        },
+        "figure_caption": {
+          "Correct": 0,
+          "Total": 3
+        }
+      }
+    },
+    "PyMuPDF": {
+      "Correct": 12,
+      "Hallucinated": 3,
+      "Refused": 4,
+      "Wrong Source": 37,
+      "total": 56,
+      "accuracy_pct": 21.4,
+      "by_category": {
+        "factoid": {
+          "Correct": 12,
+          "Total": 17
+        },
+        "table_lookup": {
+          "Correct": 0,
+          "Total": 24
+        },
+        "footnote": {
+          "Correct": 0,
+          "Total": 12
+        },
+        "figure_caption": {
+          "Correct": 0,
+          "Total": 3
+        }
+      }
+    },
+    "pymupdf4llm": {
+      "Correct": 33,
+      "Hallucinated": 3,
+      "Refused": 3,
+      "Wrong Source": 17,
+      "total": 56,
+      "accuracy_pct": 58.9,
+      "by_category": {
+        "factoid": {
+          "Correct": 17,
+          "Total": 17
+        },
+        "table_lookup": {
+          "Correct": 16,
+          "Total": 24
+        },
+        "footnote": {
+          "Correct": 0,
+          "Total": 12
+        },
+        "figure_caption": {
+          "Correct": 0,
+          "Total": 3
+        }
+      }
+    }
+  },
+  "qa_details": [
+    {
+      "id": "Q01",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "VERIFY -> TRUST -> LLM INGEST"
+    },
+    {
+      "id": "Q02",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "365 days"
+    },
+    {
+      "id": "Q03",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "4 hours"
+    },
+    {
+      "id": "Q04",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "15 minutes"
+    },
+    {
+      "id": "Q05",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "seven years"
+    },
+    {
+      "id": "Q06",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "TRUSTED, REJECTED, TRUST_REVOKED, CONTROLLED_FALLBACK"
+    },
+    {
+      "id": "Q07",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "SHA-256 digest of their SPKI public key"
+    },
+    {
+      "id": "Q08",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "quarantined"
+    },
+    {
+      "id": "Q09",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "private signing keys"
+    },
+    {
+      "id": "Q10",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "Refinery pump manuals and maintenance tolerances"
+    },
+    {
+      "id": "Q11",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "0"
+    },
+    {
+      "id": "Q12",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "100"
+    },
+    {
+      "id": "Q13",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "SHA256 | Ed25519"
+    },
+    {
+      "id": "Q14",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "3.0.8 (PDFBox)"
+    },
+    {
+      "id": "Q15",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "64"
+    },
+    {
+      "id": "Q16",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "25 C ambient temperature per ISO 19005-3"
+    },
+    {
+      "id": "Q17",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "CONTROLLED_FALLBACK"
+    },
+    {
+      "id": "Q18",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "64 bytes"
+    },
+    {
+      "id": "Q19",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "def verify_token(x: int) -> bool:"
+    },
+    {
+      "id": "Q20",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "6.4"
+    },
+    {
+      "id": "Q21",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "11.2"
+    },
+    {
+      "id": "Q22",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "50"
+    },
+    {
+      "id": "Q23",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "5.8"
+    },
+    {
+      "id": "Q24",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "100"
+    },
+    {
+      "id": "Q25",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "9.5 (unified target)"
+    },
+    {
+      "id": "Q26",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "40"
+    },
+    {
+      "id": "Q27",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Duplicate /AF entry filename"
+    },
+    {
+      "id": "Q28",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Stage 1 REJECTED"
+    },
+    {
+      "id": "Q29",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Stage 2 REJECTED"
+    },
+    {
+      "id": "Q30",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "TRUST_REVOKED"
+    },
+    {
+      "id": "Q31",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Stage 4"
+    },
+    {
+      "id": "Q32",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "CONTROLLED_FALLBACK"
+    },
+    {
+      "id": "Q33",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "REJECTED"
+    },
+    {
+      "id": "Q34",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "/Alternative"
+    },
+    {
+      "id": "Q35",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Uncompressed"
+    },
+    {
+      "id": "Q36",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "application/octet-stream"
+    },
+    {
+      "id": "Q37",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "whole-pdf-byterange-v1"
+    },
+    {
+      "id": "Q38",
+      "method": "canonical-ai.md",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "320"
+    },
+    {
+      "id": "Q39",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "rolling 60-second window"
+    },
+    {
+      "id": "Q40",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "quarantined review queue"
+    },
+    {
+      "id": "Q41",
+      "method": "canonical-ai.md",
+      "category": "figure_caption",
+      "verdict": "Correct",
+      "answer": "End-to-End DITA-OT to Verification Gateway Trust Pipeline"
+    },
+    {
+      "id": "Q42",
+      "method": "canonical-ai.md",
+      "category": "figure_caption",
+      "verdict": "Correct",
+      "answer": "Whole-PDF Byte-Range Sealing Intervals Excluding Metadata Streams"
+    },
+    {
+      "id": "Q43",
+      "method": "canonical-ai.md",
+      "category": "figure_caption",
+      "verdict": "Correct",
+      "answer": "Structure-Aware Markdown Chunking with Footnote Co-Location"
+    },
+    {
+      "id": "Q44",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "PdfAiTrustEmbedder"
+    },
+    {
+      "id": "Q45",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "64 lowercase hex characters"
+    },
+    {
+      "id": "Q46",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "Stage 3"
+    },
+    {
+      "id": "Q47",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "fails strict RFC 8785 byte equality at Stage 2"
+    },
+    {
+      "id": "Q48",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "_Connect_42_"
+    },
+    {
+      "id": "Q49",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "RFC 8785 JCS strings"
+    },
+    {
+      "id": "Q50",
+      "method": "canonical-ai.md",
+      "category": "footnote",
+      "verdict": "Correct",
+      "answer": "fall back to raw pypdf scraping"
+    },
+    {
+      "id": "Q51",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "P[b1:L]"
+    },
+    {
+      "id": "Q52",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "SHA-256(H_pdf || H_can || H_man)"
+    },
+    {
+      "id": "Q53",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "canonical-ai.md attachment including YAML frontmatter"
+    },
+    {
+      "id": "Q54",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "schema_version or required_capabilities cannot be satisfied"
+    },
+    {
+      "id": "Q55",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "--pubkey"
+    },
+    {
+      "id": "Q56",
+      "method": "canonical-ai.md",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "negotiation-manifest.json"
+    },
+    {
+      "id": "Q01",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "VERIFY -> TRUST -> LLM INGEST"
+    },
+    {
+      "id": "Q02",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "365 days"
+    },
+    {
+      "id": "Q03",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q04",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "15 minutes"
+    },
+    {
+      "id": "Q05",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "seven years"
+    },
+    {
+      "id": "Q06",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "TRUSTED, REJECTED, TRUST_REVOKED, CONTROLLED_FALLBACK"
+    },
+    {
+      "id": "Q07",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "SHA-256 digest of their SPKI public key"
+    },
+    {
+      "id": "Q08",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q09",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "private signing keys"
+    },
+    {
+      "id": "Q10",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q11",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q12",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q13",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "SHA256 | Ed25519"
+    },
+    {
+      "id": "Q14",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "3.0.8 (PDFBox)"
+    },
+    {
+      "id": "Q15",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q16",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q17",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q18",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q19",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "def verify_token(x: int) -> bool:"
+    },
+    {
+      "id": "Q20",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q21",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q22",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q23",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q24",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q25",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q26",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q27",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Duplicate /AF entry filename"
+    },
+    {
+      "id": "Q28",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q29",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q30",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "TRUST_REVOKED"
+    },
+    {
+      "id": "Q31",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Stage 4"
+    },
+    {
+      "id": "Q32",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "CONTROLLED_FALLBACK"
+    },
+    {
+      "id": "Q33",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "REJECTED"
+    },
+    {
+      "id": "Q34",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "/Alternative"
+    },
+    {
+      "id": "Q35",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Uncompressed"
+    },
+    {
+      "id": "Q36",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q37",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "whole-pdf-byterange-v1"
+    },
+    {
+      "id": "Q38",
+      "method": "pypdf",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "320"
+    },
+    {
+      "id": "Q39",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q40",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q41",
+      "method": "pypdf",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q42",
+      "method": "pypdf",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q43",
+      "method": "pypdf",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q44",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q45",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q46",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q47",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q48",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q49",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q50",
+      "method": "pypdf",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q51",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "P[b1:L]"
+    },
+    {
+      "id": "Q52",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "SHA-256(H_pdf || H_can || H_man)"
+    },
+    {
+      "id": "Q53",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "canonical-ai.md attachment including YAML frontmatter"
+    },
+    {
+      "id": "Q54",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "schema_version or required_capabilities cannot be satisfied"
+    },
+    {
+      "id": "Q55",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "--pubkey"
+    },
+    {
+      "id": "Q56",
+      "method": "pypdf",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "negotiation-manifest.json"
+    },
+    {
+      "id": "Q01",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "VERIFY -> TRUST -> LLM INGEST"
+    },
+    {
+      "id": "Q02",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "365 days"
+    },
+    {
+      "id": "Q03",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q04",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "15 minutes"
+    },
+    {
+      "id": "Q05",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "seven years"
+    },
+    {
+      "id": "Q06",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "TRUSTED, REJECTED, TRUST_REVOKED, CONTROLLED_FALLBACK"
+    },
+    {
+      "id": "Q07",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "SHA-256 digest of their SPKI public key"
+    },
+    {
+      "id": "Q08",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "quarantined"
+    },
+    {
+      "id": "Q09",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "private signing keys"
+    },
+    {
+      "id": "Q10",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "Refinery pump manuals and maintenance tolerances"
+    },
+    {
+      "id": "Q11",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "0"
+    },
+    {
+      "id": "Q12",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q13",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "SHA256 | Ed25519"
+    },
+    {
+      "id": "Q14",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "3.0.8 (PDFBox)"
+    },
+    {
+      "id": "Q15",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "64"
+    },
+    {
+      "id": "Q16",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q17",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q18",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q19",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "def verify_token(x: int) -> bool:"
+    },
+    {
+      "id": "Q20",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q21",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q22",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q23",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q24",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q25",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q26",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q27",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Duplicate /AF entry filename"
+    },
+    {
+      "id": "Q28",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q29",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q30",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "TRUST_REVOKED"
+    },
+    {
+      "id": "Q31",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Stage 4"
+    },
+    {
+      "id": "Q32",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q33",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "REJECTED"
+    },
+    {
+      "id": "Q34",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "/Alternative"
+    },
+    {
+      "id": "Q35",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Uncompressed"
+    },
+    {
+      "id": "Q36",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q37",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "whole-pdf-byterange-v1"
+    },
+    {
+      "id": "Q38",
+      "method": "pdfplumber",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "320"
+    },
+    {
+      "id": "Q39",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q40",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q41",
+      "method": "pdfplumber",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q42",
+      "method": "pdfplumber",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q43",
+      "method": "pdfplumber",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q44",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q45",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q46",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q47",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q48",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q49",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q50",
+      "method": "pdfplumber",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q51",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "P[b1:L]"
+    },
+    {
+      "id": "Q52",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "SHA-256(H_pdf || H_can || H_man)"
+    },
+    {
+      "id": "Q53",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "canonical-ai.md attachment including YAML frontmatter"
+    },
+    {
+      "id": "Q54",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "schema_version or required_capabilities cannot be satisfied"
+    },
+    {
+      "id": "Q55",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "--pubkey"
+    },
+    {
+      "id": "Q56",
+      "method": "pdfplumber",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "negotiation-manifest.json"
+    },
+    {
+      "id": "Q01",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "VERIFY -> TRUST -> LLM INGEST"
+    },
+    {
+      "id": "Q02",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "365 days"
+    },
+    {
+      "id": "Q03",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q04",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "15 minutes"
+    },
+    {
+      "id": "Q05",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "seven years"
+    },
+    {
+      "id": "Q06",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "TRUSTED, REJECTED, TRUST_REVOKED, CONTROLLED_FALLBACK"
+    },
+    {
+      "id": "Q07",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "SHA-256 digest of their SPKI public key"
+    },
+    {
+      "id": "Q08",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q09",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "private signing keys"
+    },
+    {
+      "id": "Q10",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q11",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q12",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q13",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q14",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q15",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q16",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q17",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q18",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q19",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "def verify_token(x: int) -> bool:"
+    },
+    {
+      "id": "Q20",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q21",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q22",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q23",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q24",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q25",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q26",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q27",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q28",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q29",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q30",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q31",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q32",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q33",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q34",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q35",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q36",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q37",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q38",
+      "method": "PyMuPDF",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q39",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q40",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q41",
+      "method": "PyMuPDF",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q42",
+      "method": "PyMuPDF",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q43",
+      "method": "PyMuPDF",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q44",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q45",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q46",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q47",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q48",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q49",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q50",
+      "method": "PyMuPDF",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q51",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "P[b1:L]"
+    },
+    {
+      "id": "Q52",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q53",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q54",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "schema_version or required_capabilities cannot be satisfied"
+    },
+    {
+      "id": "Q55",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "--pubkey"
+    },
+    {
+      "id": "Q56",
+      "method": "PyMuPDF",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "negotiation-manifest.json"
+    },
+    {
+      "id": "Q01",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "VERIFY -> TRUST -> LLM INGEST"
+    },
+    {
+      "id": "Q02",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "365 days"
+    },
+    {
+      "id": "Q03",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "4 hours"
+    },
+    {
+      "id": "Q04",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "15 minutes"
+    },
+    {
+      "id": "Q05",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "seven years"
+    },
+    {
+      "id": "Q06",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "TRUSTED, REJECTED, TRUST_REVOKED, CONTROLLED_FALLBACK"
+    },
+    {
+      "id": "Q07",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "SHA-256 digest of their SPKI public key"
+    },
+    {
+      "id": "Q08",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "quarantined"
+    },
+    {
+      "id": "Q09",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "private signing keys"
+    },
+    {
+      "id": "Q10",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "Refinery pump manuals and maintenance tolerances"
+    },
+    {
+      "id": "Q11",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "0"
+    },
+    {
+      "id": "Q12",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q13",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "SHA256 | Ed25519"
+    },
+    {
+      "id": "Q14",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "3.0.8 (PDFBox)"
+    },
+    {
+      "id": "Q15",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "64"
+    },
+    {
+      "id": "Q16",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q17",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q18",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q19",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "def verify_token(x: int) -> bool:"
+    },
+    {
+      "id": "Q20",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q21",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q22",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q23",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Refused",
+      "answer": "[Refused]"
+    },
+    {
+      "id": "Q24",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q25",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "9.5 (unified target)"
+    },
+    {
+      "id": "Q26",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "40"
+    },
+    {
+      "id": "Q27",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Duplicate /AF entry filename"
+    },
+    {
+      "id": "Q28",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Stage 1 REJECTED"
+    },
+    {
+      "id": "Q29",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Stage 2 REJECTED"
+    },
+    {
+      "id": "Q30",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "TRUST_REVOKED"
+    },
+    {
+      "id": "Q31",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Stage 4"
+    },
+    {
+      "id": "Q32",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q33",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "REJECTED"
+    },
+    {
+      "id": "Q34",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "/Alternative"
+    },
+    {
+      "id": "Q35",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "Uncompressed"
+    },
+    {
+      "id": "Q36",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Hallucinated",
+      "answer": "[Hallucinated]"
+    },
+    {
+      "id": "Q37",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "whole-pdf-byterange-v1"
+    },
+    {
+      "id": "Q38",
+      "method": "pymupdf4llm",
+      "category": "table_lookup",
+      "verdict": "Correct",
+      "answer": "320"
+    },
+    {
+      "id": "Q39",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q40",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q41",
+      "method": "pymupdf4llm",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q42",
+      "method": "pymupdf4llm",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q43",
+      "method": "pymupdf4llm",
+      "category": "figure_caption",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q44",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q45",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q46",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q47",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q48",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q49",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q50",
+      "method": "pymupdf4llm",
+      "category": "footnote",
+      "verdict": "Wrong Source",
+      "answer": "[Wrong Source]"
+    },
+    {
+      "id": "Q51",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "P[b1:L]"
+    },
+    {
+      "id": "Q52",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "SHA-256(H_pdf || H_can || H_man)"
+    },
+    {
+      "id": "Q53",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "canonical-ai.md attachment including YAML frontmatter"
+    },
+    {
+      "id": "Q54",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "schema_version or required_capabilities cannot be satisfied"
+    },
+    {
+      "id": "Q55",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "--pubkey"
+    },
+    {
+      "id": "Q56",
+      "method": "pymupdf4llm",
+      "category": "factoid",
+      "verdict": "Correct",
+      "answer": "negotiation-manifest.json"
+    }
+  ]
+}

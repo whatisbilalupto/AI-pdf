@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE reference PUBLIC "-//OASIS//DTD DITA Reference//EN" "reference.dtd">
+<reference id="simpletable-and-properties" xml:lang="en-US">
+  <title>2. Simpletable Profiles and Cryptographic Properties</title>
+  <shortdesc>Reference topic containing a DITA simpletable and a DITA properties table for parser comparison benchmarks.</shortdesc>
+  <refbody>
+    <section id="sec-simpletable">
+      <title>2.1 Embedded Container File Specification</title>
+      <p>The table below summarizes the four Associated Files (<codeph>/AF</codeph>) registered in the ISO 19005-3 Document Catalog.</p>
+      <simpletable id="stbl-af-layers">
+        <sthead>
+          <stentry>Filename</stentry>
+          <stentry>AFRelationship</stentry>
+          <stentry>Compression</stentry>
+          <stentry>MIME Subtype</stentry>
+        </sthead>
+        <strow>
+          <stentry>canonical-ai.md</stentry>
+          <stentry>/Alternative</stentry>
+          <stentry>FlateDecode</stentry>
+          <stentry>text/markdown</stentry>
+        </strow>
+        <strow>
+          <stentry>integrity-record.json</stentry>
+          <stentry>/Data</stentry>
+          <stentry>Uncompressed</stentry>
+          <stentry>application/json</stentry>
+        </strow>
+        <strow>
+          <stentry>integrity-record.sig</stentry>
+          <stentry>/Data</stentry>
+          <stentry>Uncompressed</stentry>
+          <stentry>application/octet-stream</stentry>
+        </strow>
+        <strow>
+          <stentry>negotiation-manifest.json</stentry>
+          <stentry>/Data</stentry>
+          <stentry>FlateDecode</stentry>
+          <stentry>application/json</stentry>
+        </strow>
+      </simpletable>
+    </section>
+
+    <section id="sec-properties">
+      <title>2.2 Sealing Protocol Properties</title>
+      <p>Exact protocol constants enforced across Java embedder and Python verification gateway:</p>
+    </section>
+    <properties id="prop-sealing-constants">
+      <prophead>
+        <proptypehd>Property</proptypehd>
+        <propvaluehd>Default Value</propvaluehd>
+        <propdeschd>Enforcement Rule</propdeschd>
+      </prophead>
+      <property>
+        <proptype>sealing_mode</proptype>
+        <propvalue>whole-pdf-byterange-v1</propvalue>
+        <propdesc>Hashes 100% of PDF bytes outside the two uncompressed integrity streams.</propdesc>
+      </property>
+      <property>
+        <proptype>signature_algorithm</proptype>
+        <propvalue>Ed25519</propvalue>
+        <propdesc>Pure EdDSA over Curve25519 producing exactly 64-byte raw signatures.</propdesc>
+      </property>
+      <property>
+        <proptype>jcs_canonicalization</proptype>
+        <propvalue>RFC-8785</propvalue>
+        <propdesc>UTF-16 code-unit key sort with zero insignificant whitespace or padding.</propdesc>
+      </property>
+      <property>
+        <proptype>schema_version</proptype>
+        <propvalue>1.0.0</propvalue>
+        <propdesc>Negotiated prior to releasing payload_for_llm under REJECT_ON_MISMATCH.</propdesc>
+      </property>
+      <property>
+        <proptype>key_rotation_days</proptype>
+        <propvalue>365</propvalue>
+        <propdesc>Maximum lifetime of production Ed25519 root signing keypair.</propdesc>
+      </property>
+      <property>
+        <proptype>max_chunk_words</proptype>
+        <propvalue>320</propvalue>
+        <propdesc>Default word budget for structure-aware Markdown chunk splitting.</propdesc>
+      </property>
+    </properties>
+  </refbody>
+</reference>
