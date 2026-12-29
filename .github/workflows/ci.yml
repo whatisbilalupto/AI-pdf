@@ -149,8 +149,12 @@ jobs:
         run: |
           .tools/dita-ot/bin/dita -i test-corpus/01-simple-narrative/policy.ditamap -f pdf-ai-trust -o out/01-simple-narrative
 
-      - name: Run Verification Gateway & Public Key URL pytest suite
-        run: pytest tests/test_challenges.py tests/test_gateway_url.py -v --junitxml=test-results.xml
+      - name: Compile test corpus (02-complex-cals-tables-footnotes) with pdf-ai-trust
+        run: |
+          .tools/dita-ot/bin/dita -i test-corpus/02-complex-cals-tables-footnotes/complex_audit.ditamap -f pdf-ai-trust -o out/02-complex-cals-tables-footnotes
+
+      - name: Run complete pytest suite
+        run: pytest tests/ -v --junitxml=test-results.xml
 
       - name: Upload test results and compiled PDFs (plus public key only)
         if: always()
