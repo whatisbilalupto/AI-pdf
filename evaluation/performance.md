@@ -1,18 +1,18 @@
 # Performance & Overhead Benchmark (`pdf-ai-trust`)
 
 - **Tokenization**: `tiktoken (cl100k_base)`
-- **Build Runs / Doc**: `3` (mean wall-clock seconds)
+- **Build Protocol**: `1` discarded warm-up + `3` timed runs/doc (mean ± std dev)
 - **Gateway Verify Iterations / Doc**: `50` (pure Python, no JVM)
-- **Overall Verify Latency**: mean **11.22 ms** | p50 **10.69 ms** | p95 **14.05 ms**
+- **Overall Verify Latency**: mean **11.29 ± 3.40 ms** | p50 **10.75 ms** | p95 **14.87 ms**
 
 ## Build Time & Verification Latency
 
-| Document | `dita2pdf2` (s) | `dita2pdf-ai-trust` (s) | Delta (s) | Verify p50 (ms) | Verify p95 (ms) | Verify Mean (ms) |
+| Document | `dita2pdf2` (s) | `dita2pdf-ai-trust` (s) | Delta (s) | Verify p50 (ms) | Verify p95 (ms) | Verify Mean ± SD (ms) |
 |---|---:|---:|---:|---:|---:|---:|
-| `01-simple-narrative` | 14.78 | 12.54 | -2.24 | 9.54 | 13.16 | 10.05 |
-| `02-complex-cals-tables-footnotes` | 11.47 | 10.93 | -0.54 | 9.69 | 13.74 | 11.46 |
-| `02-table-heavy` | 8.54 | 9.73 | +1.19 | 10.44 | 12.64 | 10.47 |
-| `03-figure-footnote-heavy` | 8.17 | 10.18 | +2.01 | 12.32 | 15.51 | 12.89 |
+| `01-simple-narrative` | 8.41 ± 0.27 | 9.70 ± 0.32 | +1.29 | 9.47 | 12.40 | 9.94 ± 1.23 |
+| `02-complex-cals-tables-footnotes` | 7.39 ± 0.26 | 8.59 ± 0.05 | +1.20 | 9.93 | 12.59 | 10.84 ± 5.94 |
+| `02-table-heavy` | 9.75 ± 1.10 | 10.24 ± 0.46 | +0.49 | 10.58 | 14.95 | 11.40 ± 1.89 |
+| `03-figure-footnote-heavy` | 8.39 ± 0.19 | 10.92 ± 1.29 | +2.53 | 12.55 | 15.48 | 12.99 ± 1.20 |
 
 ## Container Size Overhead
 
@@ -30,4 +30,4 @@
 | `01-simple-narrative` | 268 | 331 | 368 | +19.0% | +27.2% | 4 | 53.5 |
 | `02-complex-cals-tables-footnotes` | 306 | 310 | 377 | +1.3% | +18.8% | 5 | 53.8 |
 | `02-table-heavy` | 1,587 | 1,600 | 2,027 | +0.8% | +21.7% | 9 | 84.6 |
-| `03-figure-footnote-heavy` | 982 | 1,197 | 1,227 | +18.0% | +20.0% | 7 | 93.7 |
+| `03-figure-footnote-heavy` | 982 | 1,197 | 1,227 | +18.0% | +20.0% | 7 | 96.0 |

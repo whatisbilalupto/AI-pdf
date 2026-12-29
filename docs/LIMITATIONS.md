@@ -32,5 +32,15 @@ This document records the current architectural, operational, and evaluation lim
 ## 6. Evaluation & Benchmark Scope
 
 - Our primary DITA-OT corpora cover narrative policy, CALS/simpletable/properties manuals, and figure/footnote/code documentation (synthetically authored) plus one external unmodified IBM Docs User's Guide (`AEM Guides` output) for cross-parser divergence.
-- CI evaluation executes the 52-question RAG benchmark with a **deterministic extractive mock LLM** so results remain reproducible without GPU/Ollama infrastructure; full generative Q&A scores require running `evaluation/rag_benchmark.py` locally with Ollama (`qwen2.5:7b-instruct-q4_K_M`, `llama3.1:8b-instruct-q4_K_M`).
-- Visual-to-semantic equivalence at **build time** (ensuring XSL-FO rendering does not silently drop a DITA element that XSLT emitted into `canonical-ai.md`) relies on the shared `_MERGED.xml` source tree rather than post-render OCR verification.
+- CI evaluation executes the 56-question RAG benchmark with a **deterministic extractive mock LLM** so results remain reproducible without GPU/Ollama infrastructure; full generative Q&A scores require running `evaluation/rag_benchmark.py` locally with Ollama (`qwen2.5:7b-instruct-q4_K_M`, `llama3.1:8b-instruct-q4_K_M`).
+- Visual-to-semantic equivalence at **build time** (ensuring XSL-FO rendering does not silently drop, clip, or `ditaval`-filter a DITA element differently than XSLT emitted into `canonical-ai.md`) relies on the shared `_MERGED.xml` source tree rather than post-render OCR verification.
+- Current DITA-OT evaluation corpora are compact (largest sealed PDF is ~226 KB, 3,143 total tokens across 4 corpora, 3 figure captions). Scaling behavior on multi-hundred-page (10–100 MB) PDFs has not yet been benchmarked.
+
+## 7. Internationalization & Parser Implementation Corner Cases
+
+- **Scripts & Unicode**: RFC 8785 UTF-16 code-unit sorting is implemented and unit-tested for astral-plane characters (`U+1F600` vs. `U+FF01`), but end-to-end DITA-to-PDF rendering with CJK, RTL (Arabic/Hebrew), and complex shaping fonts has not yet been evaluated.
+- **Benign Fail-Closed PDF Parser Constraints** (`gateway/verify_gateway.py`):
+  - `_resolve_indirect_stream_span` searches for `endobj` from the object header offset, so an uncompressed `integrity-record.json` whose `doc_id` literally contains the substring `endobj` fails closed (`REJECTED`).
+  - `/Length` is parsed strictly as a direct integer inside the object dictionary; indirect `/Length` references are rejected (safe for `PdfAiTrustEmbedder` output, but relevant to alternative embedders).
+- **Java Unit Test Coverage**: `embedder/` currently relies on end-to-end DITA-OT integration and Python verification tests; standalone JUnit tests under `embedder/src/test/` have not yet been added.
+

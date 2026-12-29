@@ -2,8 +2,8 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](plugins/io.github.whatisbilalupto.pdf-ai-trust/LICENSE)
 [![DITA-OT](https://img.shields.io/badge/DITA--OT-%3E%3D%204.0.0%20(tested%204.4.2)-brightgreen.svg)](plugins/io.github.whatisbilalupto.pdf-ai-trust/plugin.xml)
-[![PDF/A-3b](https://img.shields.io/badge/veraPDF%20PDF%2FA--3b-6%2F6%20Compliant-success.svg)](#6-security-verification-summary)
-[![Security Challenges](https://img.shields.io/badge/Security%20Suite-8%2F8%20Passed-success.svg)](tests/test_challenges.py)
+[![PDF/A-3b](https://img.shields.io/badge/veraPDF%20PDF%2FA--3b-4%2F4%20Compliant-success.svg)](#6-security-verification-test-corpus--performance-summary)
+[![Security & Audit Suite](https://img.shields.io/badge/pytest%20Suite-26%2F26%20Passed-success.svg)](tests/test_challenges.py)
 
 **`io.github.whatisbilalupto.pdf-ai-trust`** is a DITA Open Toolkit (DITA-OT) plugin, Java PDFBox 3.0.8 container embedder, and pure-Python verification gateway that turns archival enterprise PDFs into **Machine-Authoritative, Verifiable AI PDFs**.
 
@@ -17,7 +17,7 @@ Portable Document Format (PDF) was engineered to guarantee visual fidelity acros
 
 Consequently, enterprise AI pipelines face two systemic failures:
 
-1. **Multiple Machine Truths (Parser Divergence)**: Feeding the *exact same PDF* to `pypdf`, `pdfplumber`, `PyMuPDF`, `pymupdf4llm`, or neural layout extractors produces divergent token sequences—splitting table cells across lines (down to **0.869** normalized Levenshtein similarity) and breaking inline footnote bindings.
+1. **Multiple Machine Truths (Parser Divergence)**: Feeding the *exact same PDF* to `pypdf`, `pdfplumber`, `PyMuPDF`, `pymupdf4llm`, or neural layout extractors produces divergent token sequences—splitting table cells across lines (mean **0.6977–0.7066** normalized Levenshtein similarity vs. `canonical-ai.md`, dropping to **0.5267** on figure/footnote-heavy docs) and breaking inline footnote bindings (`0/12` semantic links retained).
 2. **The Enterprise Trust Gap**: Post-hoc PDF extraction produces *inferred meaning* with zero cryptographic proof that the text fed to an LLM matches what human signers see, leaving pipelines blind to opaque rectangle overlays, incremental PDF shadow appends, and tampered attachments.
 
 `pdf-ai-trust` resolves both problems at publication time by binding **visual truth** and **machine truth** from the same authoritative XML build into one self-verifying PDF/A-3b artifact.
@@ -108,7 +108,7 @@ $$H_{\text{pdf}} = \mathrm{SHA256}(P_{\text{sealed}}), \quad H_{\text{can}} = \m
 
 $$H_{\text{bind}} = \mathrm{SHA256}\!\left(H_{\text{pdf}} \parallel H_{\text{can}} \parallel H_{\text{man}}\right)$$
 
-*Why whole-PDF byte sealing matters*: Hashing $P_{\text{sealed}}$ authenticates **every page content stream, vector path, opaque rectangle, image, font table, XMP record, Catalog entry, and `xref` trailer**—completely closing visual overlay spoofing (Challenge 5) and incremental appends, while letting consumers verify in **~5–12 ms in pure Python** with zero JVM subprocess overhead.
+*Why whole-PDF byte sealing matters*: Hashing $P_{\text{sealed}}$ authenticates **every page content stream, vector path, opaque rectangle, image, font table, XMP record, Catalog entry, and `xref` trailer**—completely closing visual overlay spoofing (Challenge 5) and incremental appends, while letting consumers verify in **~10–15 ms in pure Python** (measured mean 11.29 ± 3.40 ms, p50 10.75 ms, p95 14.87 ms) with zero JVM subprocess overhead.
 
 Both Java (`PdfAiTrustEmbedder.rfc8785Canonicalize`) and Python (`verify_gateway.rfc8785_canonicalize`) implement **strict RFC 8785 (JCS)** UTF-16 code-unit key sorting and zero insignificant whitespace so `integrity-record.json` signatures match byte-for-byte across languages.
 
@@ -123,7 +123,7 @@ Both Java (`PdfAiTrustEmbedder.rfc8785Canonicalize`) and Python (`verify_gateway
 6. **Trusted Payload Release (Stage 6)**: Returns `TrustDecision.TRUSTED` with full `canonical_markdown` (provenance kept for audit logs) plus `payload_for_llm`, which strips the leading YAML frontmatter (`--- ... ---`) to eliminate metadata tokens from the LLM prompt window.
 
 ### Structure-Aware RAG Chunking ([`gateway/chunker.py`](gateway/chunker.py))
-Once `payload_for_llm` is released, `chunk_markdown(text, max_words=320)` splits verified Markdown without external dependencies by tracking `#`/`##`/`###` headings, prepending `[Context: H1 > H2 > H3]` breadcrumbs to each chunk, repeating GFM table headers + `|-|-|` separators when oversized tables split between rows, protecting fenced code blocks and numbered step lists as atomic units, and appending `[Co-located Footnotes]` definitions for any `[^n]` markers referenced in that chunk.
+Once `payload_for_llm` is released, `chunk_markdown(text, max_words=320)` splits verified Markdown without external dependencies by tracking `#`–`######` (`H1`–`H6`) headings, prepending `[Context: H1 > H2 > ...]` breadcrumbs to each chunk, repeating GFM table headers + `|-|-|` separators when oversized tables split between rows, protecting fenced code blocks (including any `[^n]:` syntax inside fences) and numbered step lists as atomic units, and appending `[Co-located Footnotes]` definitions for any `[^n]` markers referenced outside code blocks (including markers followed immediately by punctuation such as `:`).
 
 ---
 
@@ -155,11 +155,9 @@ Private signing keys **never** enter the generated PDF or XMP metadata. Key load
    *(Pass `--allow-insecure-local` only when testing against `http://127.0.0.1` or `http://localhost`.)*
 
 ### Consumer Public Key Pinning
-Verification consumers (`VerificationGateway`) resolve trusted publisher public keys via:
-- `trusted_public_key_url` (`--public-key-url`, HTTPS enforced by default),
-- `trusted_public_key_pem` / `trusted_public_key_path` (`--pubkey`),
-- `AI_TRUST_PUBLIC_KEY` environment variable (PEM string or file path), or
-- `keys_dir` (`--keys-dir`, defaulting to `keys/*.pem`, reading only `-----BEGIN PUBLIC KEY-----` blocks).
+Verification consumers (`VerificationGateway`) resolve trusted publisher public keys fail-closed:
+- **Explicit pin** (never falls back to environment or `keys/` if empty/invalid): `trusted_public_key_url` (`--public-key-url`, HTTPS enforced, redirects blocked, 64 KiB cap) or `trusted_public_key_pem` / `trusted_public_key_path` (`--pubkey`).
+- **Implicit fallback** (used only when no explicit pin is passed): `AI_TRUST_PUBLIC_KEY` environment variable (PEM string or file path), then `keys_dir` (`--keys-dir`, defaulting to `keys/*.pem`, reading only `-----BEGIN PUBLIC KEY-----` blocks).
 
 Every trusted public key is indexed by `key_id = SHA-256(SubjectPublicKeyInfo DER)`.
 
@@ -175,7 +173,7 @@ In heterogeneous enterprise RAG deployments, signed `/AF` containers act as a de
 - **Python 3.10+**
 - **DITA-OT 4.4.2** (installed automatically under `.tools/dita-ot` by setup scripts)
 - **veraPDF 1.30+** (for PDF/A-3b validation)
-- *(Optional)* **Ollama** with `qwen2.5:7b-instruct-q4_K_M` and `llama3.1:8b-instruct-q4_K_M` for running the full 52-question Q&A sweep.
+- *(Optional)* **Ollama** with `qwen2.5:7b-instruct-q4_K_M` and `llama3.1:8b-instruct-q4_K_M` for running the full 56-question Q&A sweep (plus optional `--include-docling`).
 
 ### Step 1: Build the Embedder & Install the DITA-OT Plugin
 
@@ -263,18 +261,20 @@ pdf-ai-trust/
 │   ├── verify_gateway.py                            # Pure-Python 6-stage fail-closed Verification Gateway + CLI
 │   └── chunker.py                                   # Zero-dependency structure-aware Markdown chunker
 ├── tests/
-│   ├── test_challenges.py                           # 7-scenario adversarial security & challenge suite (pytest)
+│   ├── test_audit_extensions.py                     # JCS UTF-16/float, xref tamper, URL SSRF & CALS tests
+│   ├── test_challenges.py                           # 7 security challenges + 3 unsigned-vs-sealed ablations
+│   ├── test_evaluation_suite.py                     # Dataset, chunker, RAG scorer & corpus regression tests
 │   └── test_gateway_url.py                          # --public-key-url HTTPS enforcement & verification tests
 ├── test-corpus/                                     # Multi-type DITA corpora + IBM Docs PDF (see test-corpus/README.md)
 │   ├── 01-simple-narrative/                         # Enterprise policy narrative
 │   ├── 02-complex-cals-tables-footnotes/            # CALS spans, literal pipes, codeblock & footnotes audit
 │   ├── 02-table-heavy/                              # 2 CALS tables (32-row split + spans), simpletable, properties
 │   ├── 03-figure-footnote-heavy/                    # 3 bound figures, 7 footnotes, dl lists, typed codeblocks
-│   └── 04-ibm-real-world/                           # External IBM Docs User's Guide (AEM Guides, unsigned PDF)
+│   └── 04-ibm-real-world/                           # PROVENANCE.md (PDF binary gitignored; fetch via script)
 ├── evaluation/                                      # Reproducible RAG, ablation & performance benchmarks
 │   ├── questions.jsonl                              # 56-question QA dataset across 4 DITA corpora
-│   ├── rag_benchmark.py                             # 5-method parser comparison & Q&A sweep
-│   ├── performance.py                               # Build time, verify latency, size overhead & token savings
+│   ├── rag_benchmark.py                             # 5-method parser comparison (+ optional --include-docling)
+│   ├── performance.py                               # Warmed-up build time, verify latency, size & token savings
 │   ├── results.md & results.json                    # Generated parser-divergence & Q&A benchmark outputs
 │   ├── performance.md & performance.json            # Generated build/verify/size/token benchmark outputs
 │   └── security_ablation.md                         # Unsigned PDF/A-3b vs. sealed pdf-ai-trust ablation table
@@ -286,6 +286,7 @@ pdf-ai-trust/
     ├── setup_env.ps1                                # Self-contained Windows toolchain setup
     ├── repro_mac.sh                                 # macOS toolchain & build helper
     ├── generate_03_images.py                        # Diagram generator for 03-figure-footnote-heavy
+    ├── generate_paper_figures.py                    # IEEE Access vector PDF/PNG chart generator
     ├── fetch_ibm_corpus.sh                          # Re-fetch helper for external IBM Docs PDF
     ├── package_plugin.py                            # Deterministic ZIP packager + registry SHA-256 updater
     └── test_local_registry.ps1                      # End-to-end local DITA-OT registry install & smoke test
@@ -322,16 +323,16 @@ See also [**Threat Model**](docs/THREAT_MODEL.md) and [**Limitations**](docs/LIM
 
 ### Performance & Overhead ([`evaluation/performance.md`](evaluation/performance.md), [`evaluation/results.md`](evaluation/results.md))
 
-Pure-Python `gateway.verify()` achieves **mean 11.22 ms | p50 10.69 ms | p95 14.05 ms** across 200 runs (50 iterations/doc, zero JVM subprocesses).
+Pure-Python `gateway.verify()` achieves **mean 11.29 ± 3.40 ms | p50 10.75 ms | p95 14.87 ms** across 200 runs (50 iterations/doc, zero JVM subprocesses). Build times use 1 discarded warm-up + 3 timed runs/doc (mean ± SD).
 
-| Document | `pdf2` (s) | `pdf-ai-trust` (s) | Verify p50 / p95 / Mean (ms) | Sealed PDF (B) | Overhead* | Tokens (`can` / `pypdf` / `pymupdf4llm`) | Chunks (Avg Wds) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `01-simple-narrative` | 14.78 | 12.54 | 9.54 / 13.16 / 10.05 | 62,039 | +430.7% | 268 / 331 / 368 (**-27.2%**) | 4 (53.5) |
-| `02-complex-cals-tables-footnotes` | 11.47 | 10.93 | 9.69 / 13.74 / 11.46 | 60,458 | +501.5% | 306 / 310 / 377 (**-18.8%**) | 5 (53.8) |
-| `02-table-heavy` | 8.54 | 9.73 | 10.44 / 12.64 / 10.47 | 73,675 | +323.9% | 1,587 / 1,600 / 2,027 (**-21.7%**) | 9 (84.6) |
-| `03-figure-footnote-heavy` | 8.17 | 10.18 | 12.32 / 15.51 / 12.89 | 226,289 | +37.8% | 982 / 1,197 / 1,227 (**-20.0%**) | 7 (93.7) |
+| Document | `pdf2` (s) | `pdf-ai-trust` (s) | Delta (s) | Verify p50 / p95 / Mean ± SD (ms) | Sealed PDF (B) | Overhead* | Tokens (`can` / `pypdf` / `pymupdf4llm`, sav. vs `4llm`) | Chunks (Avg Wds) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `01-simple-narrative` | 8.41 ± 0.27 | 9.70 ± 0.32 | +1.29 | 9.47 / 12.40 / 9.94 ± 1.23 | 62,039 | +430.7% | 268 / 331 / 368 (**-27.2%**) | 4 (53.5) |
+| `02-complex-cals-tables-footnotes` | 7.39 ± 0.26 | 8.59 ± 0.05 | +1.20 | 9.93 / 12.59 / 10.84 ± 5.94 | 60,458 | +501.5% | 306 / 310 / 377 (**-18.8%**) | 5 (53.8) |
+| `02-table-heavy` | 9.75 ± 1.10 | 10.24 ± 0.46 | +0.49 | 10.58 / 14.95 / 11.40 ± 1.89 | 73,675 | +323.9% | 1,587 / 1,600 / 2,027 (**-21.7%**) | 9 (84.6) |
+| `03-figure-footnote-heavy` | 8.39 ± 0.19 | 10.92 ± 1.29 | +2.53 | 12.55 / 15.48 / 12.99 ± 1.20 | 226,289 | +37.8% | 982 / 1,197 / 1,227 (**-20.0%**) | 7 (96.0) |
 
-*\*Fixed ~50 KB PDF/A-3b archival overhead comes from embedded DejaVu TrueType fonts, ICC output intent, and XMP metadata; `integrity-record.json` (~718 B) and `.sig` (64 B) are negligible. Token counts use `tiktoken` (`cl100k_base`).*
+*\*Fixed ~50 KB PDF/A-3b archival overhead comes from embedded DejaVu TrueType fonts, ICC output intent, and XMP metadata; `integrity-record.json` (~718 B) and `.sig` (64 B) are negligible. Token counts use `tiktoken` (`cl100k_base`); aggregate savings are **-21.4%** vs. `pymupdf4llm` and **-8.6%** vs. `pypdf`.*
 
 ---
 

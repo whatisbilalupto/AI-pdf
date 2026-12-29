@@ -259,6 +259,16 @@ def score_footnote_binding(extracted_text: str, fn_defs: List[Tuple[str, str]], 
     return bound, total
 
 
+def score_footnote_content_recall(extracted_text: str, fn_defs: List[Tuple[str, str]]) -> Tuple[int, int]:
+    """Secondary fair metric: count footnotes whose definition text survives extraction regardless of [^n] link IDs."""
+    if not fn_defs:
+        return 0, 0
+    total = len(fn_defs)
+    text_lower = _norm_ws(extracted_text).lower()
+    hits = sum(1 for _, snippet in fn_defs if _norm_ws(snippet).lower() in text_lower)
+    return hits, total
+
+
 def _ollama_available(base_url: str = "http://localhost:11434") -> List[str]:
     try:
         resp = requests.get(f"{base_url}/api/tags", timeout=1.5)
@@ -415,11 +425,13 @@ def run_benchmark(
             sim = 1.0 if is_can else normalized_levenshtein(texts[m], gt)
             tc, tt = score_table_cell_accuracy(texts[m], tbl_rows, is_canonical=is_can)
             fc, ft = score_footnote_binding(texts[m], fn_defs, is_canonical=is_can)
+            fr, _ = score_footnote_content_recall(texts[m], fn_defs)
             per_method[m] = {
                 "levenshtein_similarity": sim,
                 "table_cells_correct": tc,
                 "table_cells_total": tt,
                 "footnotes_bound": fc,
+                "footnotes_content_recalled": fr,
                 "footnotes_total": ft,
                 "tokens": count_tokens(texts[m]),
                 "chars": len(texts[m]),
@@ -437,6 +449,7 @@ def run_benchmark(
         tc_sum = sum(doc_metrics[d]["methods"][m]["table_cells_correct"] for d in doc_metrics)
         tt_sum = sum(doc_metrics[d]["methods"][m]["table_cells_total"] for d in doc_metrics)
         fc_sum = sum(doc_metrics[d]["methods"][m]["footnotes_bound"] for d in doc_metrics)
+        fr_sum = sum(doc_metrics[d]["methods"][m]["footnotes_content_recalled"] for d in doc_metrics)
         ft_sum = sum(doc_metrics[d]["methods"][m]["footnotes_total"] for d in doc_metrics)
         tok_sum = sum(doc_metrics[d]["methods"][m]["tokens"] for d in doc_metrics)
         agg_parser[m] = {
@@ -445,8 +458,10 @@ def run_benchmark(
             "table_cells_total": tt_sum,
             "table_cell_accuracy_pct": round(100.0 * tc_sum / tt_sum, 1) if tt_sum else 0.0,
             "footnotes_bound": fc_sum,
+            "footnotes_content_recalled": fr_sum,
             "footnotes_total": ft_sum,
             "footnote_binding_pct": round(100.0 * fc_sum / ft_sum, 1) if ft_sum else 0.0,
+            "footnote_content_recall_pct": round(100.0 * fr_sum / ft_sum, 1) if ft_sum else 0.0,
             "total_tokens": tok_sum,
         }
 
@@ -542,8 +557,8 @@ def render_markdown_report(results: Dict[str, Any]) -> str:
         "",
         "## Table 1: Parser Fidelity vs. `canonical-ai.md` Ground Truth (Aggregated)",
         "",
-        "| Extraction Method | Mean Norm. Levenshtein | Table Cell Accuracy | Footnote Binding Accuracy | Total Tokens |",
-        "|---|---:|---:|---:|---:|",
+        "| Extraction Method | Mean Norm. Levenshtein | Table Cell Accuracy | Footnote Binding (`[^n]`) | Footnote Content Recall | Total Tokens |",
+        "|---|---:|---:|---:|---:|---:|",
     ]
     for m in methods:
         r = agg[m]
@@ -551,6 +566,7 @@ def render_markdown_report(results: Dict[str, Any]) -> str:
             f"| `{m}` | {r['mean_levenshtein']:.4f} | "
             f"{r['table_cells_correct']}/{r['table_cells_total']} ({r['table_cell_accuracy_pct']:.1f}%) | "
             f"{r['footnotes_bound']}/{r['footnotes_total']} ({r['footnote_binding_pct']:.1f}%) | "
+            f"{r['footnotes_content_recalled']}/{r['footnotes_total']} ({r['footnote_content_recall_pct']:.1f}%) | "
             f"{r['total_tokens']:,} |"
         )
 

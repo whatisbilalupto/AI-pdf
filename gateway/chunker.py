@@ -21,7 +21,7 @@ from typing import Dict, List, Tuple
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 _FN_DEF_RE = re.compile(r"^\[\^([^\]]+)\]:\s*(.*)$")
-_FN_REF_RE = re.compile(r"\[\^([^\]]+)\](?!:)")
+_FN_REF_RE = re.compile(r"\[\^([^\]]+)\]")
 _FENCE_RE = re.compile(r"^(`{3,}|~{3,})(.*)$")
 _STEP_RE = re.compile(r"^\d+[.)]\s+")
 _PIPE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
@@ -33,23 +33,41 @@ def _word_count(text: str) -> int:
 
 
 def _extract_footnotes(lines: List[str]) -> Tuple[List[str], Dict[str, str]]:
-    """Separate [^n]: footnote definitions from body lines."""
+    """Separate [^n]: footnote definitions from body lines (ignoring fenced code blocks)."""
     body: List[str] = []
     footnotes: Dict[str, str] = {}
     i = 0
     n = len(lines)
+    fence_char: str | None = None
+    fence_len = 0
     while i < n:
-        m = _FN_DEF_RE.match(lines[i])
+        line = lines[i]
+        mf = _FENCE_RE.match(line.strip())
+        if mf:
+            tok_char = mf.group(1)[0]
+            tok_len = len(mf.group(1))
+            if fence_char is None:
+                fence_char, fence_len = tok_char, tok_len
+            elif tok_char == fence_char and tok_len >= fence_len and not mf.group(2).strip():
+                fence_char, fence_len = None, 0
+            body.append(line)
+            i += 1
+            continue
+        if fence_char is not None:
+            body.append(line)
+            i += 1
+            continue
+        m = _FN_DEF_RE.match(line)
         if m:
             fid = m.group(1).strip()
-            parts = [lines[i].rstrip()]
+            parts = [line.rstrip()]
             i += 1
             while i < n and (lines[i].startswith("  ") or lines[i].startswith("\t")):
                 parts.append(lines[i].rstrip())
                 i += 1
             footnotes[fid] = "\n".join(parts)
             continue
-        body.append(lines[i])
+        body.append(line)
         i += 1
     return body, footnotes
 
@@ -187,10 +205,24 @@ def _format_chunk(
     """Assemble final chunk text with breadcrumb prefix and co-located footnotes."""
     parts = [f"[Context: {breadcrumb}]", body_text.strip()]
     refs_seen: List[str] = []
-    for m in _FN_REF_RE.finditer(body_text):
-        fid = m.group(1).strip()
-        if fid in footnotes and fid not in refs_seen:
-            refs_seen.append(fid)
+    fence_char: str | None = None
+    fence_len = 0
+    for line in body_text.splitlines():
+        mf = _FENCE_RE.match(line.strip())
+        if mf:
+            tok_char = mf.group(1)[0]
+            tok_len = len(mf.group(1))
+            if fence_char is None:
+                fence_char, fence_len = tok_char, tok_len
+            elif tok_char == fence_char and tok_len >= fence_len and not mf.group(2).strip():
+                fence_char, fence_len = None, 0
+            continue
+        if fence_char is not None or _FN_DEF_RE.match(line):
+            continue
+        for m in _FN_REF_RE.finditer(line):
+            fid = m.group(1).strip()
+            if fid in footnotes and fid not in refs_seen:
+                refs_seen.append(fid)
 
     if refs_seen:
         fn_lines = ["[Co-located Footnotes]"] + [footnotes[fid] for fid in refs_seen]

@@ -12,6 +12,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 0,
           "footnotes_total": 0,
           "tokens": 268,
           "chars": 1201
@@ -21,6 +22,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 0,
           "footnotes_total": 0,
           "tokens": 331,
           "chars": 1465
@@ -30,6 +32,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 0,
           "footnotes_total": 0,
           "tokens": 306,
           "chars": 1470
@@ -39,6 +42,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 0,
           "footnotes_total": 0,
           "tokens": 335,
           "chars": 1468
@@ -48,6 +52,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 0,
           "footnotes_total": 0,
           "tokens": 368,
           "chars": 1639
@@ -63,6 +68,7 @@
           "table_cells_correct": 12,
           "table_cells_total": 12,
           "footnotes_bound": 3,
+          "footnotes_content_recalled": 3,
           "footnotes_total": 3,
           "tokens": 306,
           "chars": 1140
@@ -72,6 +78,7 @@
           "table_cells_correct": 6,
           "table_cells_total": 12,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 3,
           "footnotes_total": 3,
           "tokens": 310,
           "chars": 1216
@@ -81,6 +88,7 @@
           "table_cells_correct": 8,
           "table_cells_total": 12,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 3,
           "footnotes_total": 3,
           "tokens": 293,
           "chars": 1204
@@ -90,6 +98,7 @@
           "table_cells_correct": 3,
           "table_cells_total": 12,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 3,
           "footnotes_total": 3,
           "tokens": 314,
           "chars": 1220
@@ -99,6 +108,7 @@
           "table_cells_correct": 8,
           "table_cells_total": 12,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 3,
           "footnotes_total": 3,
           "tokens": 377,
           "chars": 1403
@@ -114,6 +124,7 @@
           "table_cells_correct": 187,
           "table_cells_total": 187,
           "footnotes_bound": 2,
+          "footnotes_content_recalled": 2,
           "footnotes_total": 2,
           "tokens": 1587,
           "chars": 5984
@@ -123,6 +134,7 @@
           "table_cells_correct": 120,
           "table_cells_total": 187,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 2,
           "footnotes_total": 2,
           "tokens": 1600,
           "chars": 6352
@@ -132,6 +144,7 @@
           "table_cells_correct": 118,
           "table_cells_total": 187,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 2,
           "footnotes_total": 2,
           "tokens": 1552,
           "chars": 6369
@@ -141,6 +154,7 @@
           "table_cells_correct": 43,
           "table_cells_total": 187,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 2,
           "footnotes_total": 2,
           "tokens": 1734,
           "chars": 6362
@@ -150,6 +164,7 @@
           "table_cells_correct": 118,
           "table_cells_total": 187,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 2,
           "footnotes_total": 2,
           "tokens": 2027,
           "chars": 7104
@@ -165,6 +180,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 7,
+          "footnotes_content_recalled": 7,
           "footnotes_total": 7,
           "tokens": 982,
           "chars": 4356
@@ -174,6 +190,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 4,
           "footnotes_total": 7,
           "tokens": 1197,
           "chars": 4852
@@ -183,6 +200,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 7,
           "footnotes_total": 7,
           "tokens": 1096,
           "chars": 4873
@@ -192,6 +210,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 4,
           "footnotes_total": 7,
           "tokens": 1203,
           "chars": 4857
@@ -201,6 +220,7 @@
           "table_cells_correct": 0,
           "table_cells_total": 0,
           "footnotes_bound": 0,
+          "footnotes_content_recalled": 7,
           "footnotes_total": 7,
           "tokens": 1227,
           "chars": 5245
@@ -215,8 +235,10 @@
       "table_cells_total": 199,
       "table_cell_accuracy_pct": 100.0,
       "footnotes_bound": 12,
+      "footnotes_content_recalled": 12,
       "footnotes_total": 12,
       "footnote_binding_pct": 100.0,
+      "footnote_content_recall_pct": 100.0,
       "total_tokens": 3143
     },
     "pypdf": {
@@ -225,8 +247,10 @@
       "table_cells_total": 199,
       "table_cell_accuracy_pct": 63.3,
       "footnotes_bound": 0,
+      "footnotes_content_recalled": 9,
       "footnotes_total": 12,
       "footnote_binding_pct": 0.0,
+      "footnote_content_recall_pct": 75.0,
       "total_tokens": 3438
     },
     "pdfplumber": {
@@ -235,8 +259,10 @@
       "table_cells_total": 199,
       "table_cell_accuracy_pct": 63.3,
       "footnotes_bound": 0,
+      "footnotes_content_recalled": 12,
       "footnotes_total": 12,
       "footnote_binding_pct": 0.0,
+      "footnote_content_recall_pct": 100.0,
       "total_tokens": 3247
     },
     "PyMuPDF": {
@@ -245,8 +271,10 @@
       "table_cells_total": 199,
       "table_cell_accuracy_pct": 23.1,
       "footnotes_bound": 0,
+      "footnotes_content_recalled": 9,
       "footnotes_total": 12,
       "footnote_binding_pct": 0.0,
+      "footnote_content_recall_pct": 75.0,
       "total_tokens": 3586
     },
     "pymupdf4llm": {
@@ -255,8 +283,10 @@
       "table_cells_total": 199,
       "table_cell_accuracy_pct": 63.3,
       "footnotes_bound": 0,
+      "footnotes_content_recalled": 12,
       "footnotes_total": 12,
       "footnote_binding_pct": 0.0,
+      "footnote_content_recall_pct": 100.0,
       "total_tokens": 3999
     }
   },

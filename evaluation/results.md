@@ -6,13 +6,13 @@
 
 ## Table 1: Parser Fidelity vs. `canonical-ai.md` Ground Truth (Aggregated)
 
-| Extraction Method | Mean Norm. Levenshtein | Table Cell Accuracy | Footnote Binding Accuracy | Total Tokens |
-|---|---:|---:|---:|---:|
-| `canonical-ai.md` | 1.0000 | 199/199 (100.0%) | 12/12 (100.0%) | 3,143 |
-| `pypdf` | 0.7061 | 126/199 (63.3%) | 0/12 (0.0%) | 3,438 |
-| `pdfplumber` | 0.7057 | 126/199 (63.3%) | 0/12 (0.0%) | 3,247 |
-| `PyMuPDF` | 0.7066 | 46/199 (23.1%) | 0/12 (0.0%) | 3,586 |
-| `pymupdf4llm` | 0.6977 | 126/199 (63.3%) | 0/12 (0.0%) | 3,999 |
+| Extraction Method | Mean Norm. Levenshtein | Table Cell Accuracy | Footnote Binding (`[^n]`) | Footnote Content Recall | Total Tokens |
+|---|---:|---:|---:|---:|---:|
+| `canonical-ai.md` | 1.0000 | 199/199 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 3,143 |
+| `pypdf` | 0.7061 | 126/199 (63.3%) | 0/12 (0.0%) | 9/12 (75.0%) | 3,438 |
+| `pdfplumber` | 0.7057 | 126/199 (63.3%) | 0/12 (0.0%) | 12/12 (100.0%) | 3,247 |
+| `PyMuPDF` | 0.7066 | 46/199 (23.1%) | 0/12 (0.0%) | 9/12 (75.0%) | 3,586 |
+| `pymupdf4llm` | 0.6977 | 126/199 (63.3%) | 0/12 (0.0%) | 12/12 (100.0%) | 3,999 |
 
 ## Table 2: Q&A Accuracy Sweep (56 Questions)
 
@@ -71,10 +71,10 @@
 | `PyMuPDF` | 1.0000 | 10,091 | 46,772 |
 | `pymupdf4llm` | 0.9760 | 9,935 | 48,596 |
 
-## Running Full Generative LLM Sweep with Ollama
+## Running Full Generative LLM & Optional Docling Sweep
 
 ```bash
 ollama pull qwen2.5:7b-instruct-q4_K_M
 ollama pull llama3.1:8b-instruct-q4_K_M
-.venv/bin/python evaluation/rag_benchmark.py --use-ollama
+.venv/bin/python evaluation/rag_benchmark.py --use-ollama --include-docling
 ```

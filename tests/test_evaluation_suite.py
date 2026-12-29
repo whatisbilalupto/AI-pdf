@@ -127,3 +127,33 @@ def test_performance_percentile_helper() -> None:
     assert _percentile(vals, 50) == 30.0
     assert _percentile(vals, 95) == 48.0
     assert _percentile([], 50) == 0.0
+
+
+def test_chunker_colocates_footnote_before_colon() -> None:
+    sample = "# Demo\n\nEnforce fail-closed ingestion before passing context to any LLM[^7]:\n\n[^7]: Never fall back to pypdf.\n"
+    chunks = chunk_markdown(sample, max_words=200)
+    assert len(chunks) == 1
+    assert "7" in chunks[0]["footnote_refs"]
+    assert "[Co-located Footnotes]" in chunks[0]["text"]
+    assert "[^7]: Never fall back to pypdf." in chunks[0]["text"]
+
+
+def test_chunker_preserves_footnote_syntax_inside_code_fence() -> None:
+    sample = (
+        "# Demo\n\n"
+        "Body references note[^1].\n\n"
+        "```markdown\n"
+        "[^1]: EXAMPLE INSIDE CODE FENCE\n"
+        "```\n\n"
+        "[^1]: Real footnote definition.\n"
+    )
+    chunks = chunk_markdown(sample, max_words=200)
+    assert len(chunks) == 1
+    txt = chunks[0]["text"]
+    assert "[^1]: EXAMPLE INSIDE CODE FENCE" in txt
+    assert "[Co-located Footnotes]\n[^1]: Real footnote definition." in txt
+    # Also ensure a footnote reference ONLY inside a code fence is NOT co-located as a real footnote
+    only_code = "# Demo\n\n```markdown\nSee fake[^2].\n```\n\n[^2]: Real unused footnote.\n"
+    c2 = chunk_markdown(only_code, max_words=200)
+    assert c2[0]["footnote_refs"] == []
+

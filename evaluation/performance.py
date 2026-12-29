@@ -100,6 +100,7 @@ def _measure_dita_build(dita_bin: Path, ditamap: Path, transtype: str, out_dir: 
 
 def run_performance_benchmark(
     runs_per_build: int = 3,
+    warmup_runs: int = 1,
     verify_iters: int = 50,
     out_json: Path = REPO_ROOT / "evaluation" / "performance.json",
     out_md: Path = REPO_ROOT / "evaluation" / "performance.md",
@@ -119,20 +120,27 @@ def run_performance_benchmark(
             if not pdf_path.is_file():
                 continue
 
-            # 1. Build time (mean of N runs) for plain pdf2 vs pdf-ai-trust
+            # 1. Build time (discarded warm-up + mean +/- std dev of N runs)
             pdf2_mean = None
+            pdf2_std = None
             trust_mean = None
+            trust_std = None
             base_pdf_size = None
             if not skip_build and dita_bin.is_file():
                 pdf2_times: List[float] = []
                 trust_times: List[float] = []
                 pdf2_out = tmp_path / f"{name}_pdf2"
                 trust_out = tmp_path / f"{name}_trust"
+                for _ in range(warmup_runs):
+                    _measure_dita_build(dita_bin, item["map"], "pdf2", pdf2_out)
+                    _measure_dita_build(dita_bin, item["map"], "pdf-ai-trust", trust_out)
                 for _ in range(runs_per_build):
                     pdf2_times.append(_measure_dita_build(dita_bin, item["map"], "pdf2", pdf2_out))
                     trust_times.append(_measure_dita_build(dita_bin, item["map"], "pdf-ai-trust", trust_out))
                 pdf2_mean = round(statistics.mean(pdf2_times), 2)
+                pdf2_std = round(statistics.stdev(pdf2_times), 2) if len(pdf2_times) > 1 else 0.0
                 trust_mean = round(statistics.mean(trust_times), 2)
+                trust_std = round(statistics.stdev(trust_times), 2) if len(trust_times) > 1 else 0.0
                 plain_pdfs = sorted(pdf2_out.glob("*.pdf"))
                 if plain_pdfs:
                     base_pdf_size = plain_pdfs[0].stat().st_size
@@ -189,11 +197,14 @@ def run_performance_benchmark(
                 "manifest_bytes": man_size,
                 "size_overhead_pct": overhead_pct,
                 "build_pdf2_s": pdf2_mean,
+                "build_pdf2_std_s": pdf2_std,
                 "build_trust_s": trust_mean,
+                "build_trust_std_s": trust_std,
                 "build_delta_s": round(trust_mean - pdf2_mean, 2) if (pdf2_mean is not None and trust_mean is not None) else None,
                 "verify_p50_ms": round(_percentile(latencies, 50), 2),
                 "verify_p95_ms": round(_percentile(latencies, 95), 2),
                 "verify_mean_ms": round(statistics.mean(latencies), 2),
+                "verify_std_ms": round(statistics.stdev(latencies), 2) if len(latencies) > 1 else 0.0,
                 "tokens_canonical": tok_can,
                 "tokens_pypdf": tok_pypdf,
                 "tokens_pymupdf4llm": tok_4llm,
@@ -205,11 +216,13 @@ def run_performance_benchmark(
 
     summary = {
         "token_method": TOKEN_METHOD,
+        "build_warmup_runs_per_doc": warmup_runs if not skip_build else 0,
         "build_runs_per_doc": runs_per_build if not skip_build else 0,
         "verify_iterations_per_doc": verify_iters,
         "overall_verify_p50_ms": round(_percentile(all_verify_ms, 50), 2),
         "overall_verify_p95_ms": round(_percentile(all_verify_ms, 95), 2),
         "overall_verify_mean_ms": round(statistics.mean(all_verify_ms), 2) if all_verify_ms else 0.0,
+        "overall_verify_std_ms": round(statistics.stdev(all_verify_ms), 2) if len(all_verify_ms) > 1 else 0.0,
         "documents": rows,
     }
 
@@ -224,21 +237,21 @@ def render_performance_md(summary: Dict[str, Any]) -> str:
         "# Performance & Overhead Benchmark (`pdf-ai-trust`)",
         "",
         f"- **Tokenization**: `{summary['token_method']}`",
-        f"- **Build Runs / Doc**: `{summary['build_runs_per_doc']}` (mean wall-clock seconds)",
+        f"- **Build Protocol**: `{summary.get('build_warmup_runs_per_doc', 0)}` discarded warm-up + `{summary['build_runs_per_doc']}` timed runs/doc (mean ± std dev)",
         f"- **Gateway Verify Iterations / Doc**: `{summary['verify_iterations_per_doc']}` (pure Python, no JVM)",
-        f"- **Overall Verify Latency**: mean **{summary['overall_verify_mean_ms']:.2f} ms** | p50 **{summary['overall_verify_p50_ms']:.2f} ms** | p95 **{summary['overall_verify_p95_ms']:.2f} ms**",
+        f"- **Overall Verify Latency**: mean **{summary['overall_verify_mean_ms']:.2f} ± {summary.get('overall_verify_std_ms', 0.0):.2f} ms** | p50 **{summary['overall_verify_p50_ms']:.2f} ms** | p95 **{summary['overall_verify_p95_ms']:.2f} ms**",
         "",
         "## Build Time & Verification Latency",
         "",
-        "| Document | `dita2pdf2` (s) | `dita2pdf-ai-trust` (s) | Delta (s) | Verify p50 (ms) | Verify p95 (ms) | Verify Mean (ms) |",
+        "| Document | `dita2pdf2` (s) | `dita2pdf-ai-trust` (s) | Delta (s) | Verify p50 (ms) | Verify p95 (ms) | Verify Mean ± SD (ms) |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for r in summary["documents"]:
-        b2 = f"{r['build_pdf2_s']:.2f}" if r["build_pdf2_s"] is not None else "N/A"
-        bt = f"{r['build_trust_s']:.2f}" if r["build_trust_s"] is not None else "N/A"
+        b2 = f"{r['build_pdf2_s']:.2f} ± {r.get('build_pdf2_std_s', 0.0):.2f}" if r["build_pdf2_s"] is not None else "N/A"
+        bt = f"{r['build_trust_s']:.2f} ± {r.get('build_trust_std_s', 0.0):.2f}" if r["build_trust_s"] is not None else "N/A"
         bd = f"{r['build_delta_s']:+.2f}" if r["build_delta_s"] is not None else "N/A"
         lines.append(
-            f"| `{r['doc']}` | {b2} | {bt} | {bd} | {r['verify_p50_ms']:.2f} | {r['verify_p95_ms']:.2f} | {r['verify_mean_ms']:.2f} |"
+            f"| `{r['doc']}` | {b2} | {bt} | {bd} | {r['verify_p50_ms']:.2f} | {r['verify_p95_ms']:.2f} | {r['verify_mean_ms']:.2f} ± {r.get('verify_std_ms', 0.0):.2f} |"
         )
 
     lines += [
@@ -275,7 +288,8 @@ def render_performance_md(summary: Dict[str, Any]) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Measure build time, verify latency, size overhead, token savings, and chunking stats.")
-    parser.add_argument("--runs", type=int, default=3, help="Number of build runs per doc (default: 3)")
+    parser.add_argument("--runs", type=int, default=3, help="Number of timed build runs per doc (default: 3)")
+    parser.add_argument("--warmup", type=int, default=1, help="Number of discarded warm-up builds per doc (default: 1)")
     parser.add_argument("--verify-iters", type=int, default=50, help="Verify iterations per doc (default: 50)")
     parser.add_argument("--skip-build", action="store_true", help="Skip DITA-OT build timing")
     parser.add_argument("--out-json", type=Path, default=REPO_ROOT / "evaluation" / "performance.json")
@@ -284,13 +298,14 @@ def main() -> int:
 
     summary = run_performance_benchmark(
         runs_per_build=args.runs,
+        warmup_runs=args.warmup,
         verify_iters=args.verify_iters,
         out_json=args.out_json,
         out_md=args.out_md,
         skip_build=args.skip_build,
     )
     print(
-        f"Performance complete: overall verify mean={summary['overall_verify_mean_ms']:.2f}ms "
+        f"Performance complete: overall verify mean={summary['overall_verify_mean_ms']:.2f}±{summary['overall_verify_std_ms']:.2f}ms "
         f"p50={summary['overall_verify_p50_ms']:.2f}ms p95={summary['overall_verify_p95_ms']:.2f}ms"
     )
     print(f"Wrote {args.out_json} and {args.out_md}")
