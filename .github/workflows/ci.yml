@@ -85,7 +85,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pypdf pymupdf cryptography pytest
+          pip install pypdf pdfplumber pymupdf pymupdf4llm rapidfuzz tiktoken requests cryptography pytest
 
       - name: Download packaged plugin artifact
         uses: actions/download-artifact@v4
