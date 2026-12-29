@@ -38,18 +38,41 @@ def _extract_footnotes(lines: List[str]) -> Tuple[List[str], Dict[str, str]]:
     footnotes: Dict[str, str] = {}
     i = 0
     n = len(lines)
+    fence_char = None
+    fence_len = 0
     while i < n:
-        m = _FN_DEF_RE.match(lines[i])
+        line = lines[i]
+        mf = _FENCE_RE.match(line.strip())
+        if fence_char:
+            body.append(line)
+            if (
+                mf
+                and mf.group(1)[0] == fence_char
+                and len(mf.group(1)) >= fence_len
+                and not mf.group(2).strip()
+            ):
+                fence_char = None
+                fence_len = 0
+            i += 1
+            continue
+        if mf:
+            fence_char = mf.group(1)[0]
+            fence_len = len(mf.group(1))
+            body.append(line)
+            i += 1
+            continue
+
+        m = _FN_DEF_RE.match(line)
         if m:
             fid = m.group(1).strip()
-            parts = [lines[i].rstrip()]
+            parts = [line.rstrip()]
             i += 1
             while i < n and (lines[i].startswith("  ") or lines[i].startswith("\t")):
                 parts.append(lines[i].rstrip())
                 i += 1
             footnotes[fid] = "\n".join(parts)
             continue
-        body.append(lines[i])
+        body.append(line)
         i += 1
     return body, footnotes
 

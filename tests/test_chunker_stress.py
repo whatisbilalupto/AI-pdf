@@ -74,6 +74,26 @@ def test_referenced_footnotes_are_colocated_with_their_chunk() -> None:
     assert "[^threshold]: The threshold is exactly 64 bytes." in referencing_chunks[0]["text"]
 
 
+def test_footnote_like_line_inside_code_fence_is_preserved() -> None:
+    code = "```text\n[^1]: example\n```"
+    chunks = chunk_markdown(f"# Example\n\n{code}", max_words=20)
+
+    assert any(code in chunk["text"] for chunk in chunks)
+    assert all("[Co-located Footnotes]" not in chunk["text"] for chunk in chunks)
+
+
+def test_tilde_fence_preserves_code_and_extracts_later_footnote() -> None:
+    code = "~~~text\n[^code]: example\n~~~"
+    markdown = f"# Example\n\n{code}\n\nSee [^real].\n\n[^real]: real definition"
+    chunks = chunk_markdown(markdown, max_words=20)
+    referencing_chunks = [chunk for chunk in chunks if "See [^real]." in chunk["text"]]
+
+    assert any(code in chunk["text"] for chunk in chunks)
+    assert len(referencing_chunks) == 1
+    assert referencing_chunks[0]["footnote_refs"] == ["real"]
+    assert "[^real]: real definition" in referencing_chunks[0]["text"]
+
+
 def test_real_complex_dita_pdf_preserves_chunk_structure() -> None:
     if not COMPLEX_PDF.is_file():
         pytest.skip("02-complex-cals-tables-footnotes/complex_audit.pdf not compiled yet")
