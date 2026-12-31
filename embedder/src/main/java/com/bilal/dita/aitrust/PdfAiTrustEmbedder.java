@@ -26,6 +26,11 @@ import org.apache.xmpbox.schema.DublinCoreSchema;
 import org.apache.xmpbox.schema.PDFAIdentificationSchema;
 import org.apache.xmpbox.schema.XMPBasicSchema;
 import org.apache.xmpbox.xml.XmpSerializer;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.DEROctetString;
+import org.bouncycastle.asn1.DERTaggedObject;
+import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters;
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters;
 import org.bouncycastle.crypto.signers.Ed25519Signer;
@@ -33,6 +38,10 @@ import org.bouncycastle.crypto.util.PrivateKeyFactory;
 import org.bouncycastle.crypto.util.PrivateKeyInfoFactory;
 import org.bouncycastle.crypto.util.SubjectPublicKeyInfoFactory;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.pqc.crypto.mldsa.MLDSAParameters;
+import org.bouncycastle.pqc.crypto.mldsa.MLDSAPrivateKeyParameters;
+import org.bouncycastle.pqc.crypto.mldsa.MLDSAPublicKeyParameters;
+import org.bouncycastle.pqc.crypto.mldsa.MLDSASigner;
 import org.bouncycastle.util.io.pem.PemObject;
 import org.bouncycastle.util.io.pem.PemReader;
 import org.bouncycastle.util.io.pem.PemWriter;
@@ -59,6 +68,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -72,8 +82,9 @@ import java.util.TreeMap;
  * PDF/A-3 Associated Files (/AF) embedder for DITA-OT pdf-ai-trust.
  * Computes whole-PDF byte-stream sealing (excluding only integrity-record.json
  * and integrity-record.sig raw streams), canonicalizes JSON per RFC 8785 (JCS),
- * signs with Ed25519, sanitizes indirect BBox references for strict veraPDF
- * PDF/A-3b compliance, and embeds all four layers inside the PDF Document Catalog.
+ * signs with FIPS 204 ML-DSA-65 by default (also supporting ML-DSA-44, ML-DSA-87,
+ * and deprecated legacy Ed25519), sanitizes indirect BBox references for strict
+ * veraPDF PDF/A-3b compliance, and embeds all four layers inside the PDF Catalog.
  */
 public final class PdfAiTrustEmbedder {
 
@@ -81,20 +92,49 @@ public final class PdfAiTrustEmbedder {
     private static final String CANONICAL_FORMAT = "text/markdown; variant=canonical-dita-v1";
     private static final String SEALING_MODE = "whole-pdf-byterange-v1";
     private static final String VISIBLE_CANONICALIZER = "pdfbox-3.0.8:sort=true:nfkc:ws-collapse";
+    private static final String DEFAULT_SIGNATURE_ALGORITHM = "ML-DSA-65";
     private static final String ZERO_HEX_64 = "0".repeat(64);
-    private static final byte[] SIG_PLACEHOLDER =
-            "__PDF_AI_TRUST_ED25519_SIG_PLACEHOLDER_V1_0123456789ABCDEF012345".getBytes(StandardCharsets.US_ASCII);
+    private static final Map<String, Integer> SIGNATURE_LENGTHS = Map.of(
+            "ML-DSA-44", 2420,
+            "ML-DSA-65", 3309,
+            "ML-DSA-87", 4627,
+            "Ed25519", 64
+    );
+    // NIST FIPS 204 / RFC 9881 OIDs for ML-DSA parameter sets
+    private static final Map<String, ASN1ObjectIdentifier> MLDSA_OIDS = Map.of(
+            "ML-DSA-44", new ASN1ObjectIdentifier("2.16.840.1.101.3.4.3.17"),
+            "ML-DSA-65", new ASN1ObjectIdentifier("2.16.840.1.101.3.4.3.18"),
+            "ML-DSA-87", new ASN1ObjectIdentifier("2.16.840.1.101.3.4.3.19")
+    );
+    private static final Map<String, MLDSAParameters> MLDSA_PARAMS = Map.of(
+            "ML-DSA-44", MLDSAParameters.ml_dsa_44,
+            "ML-DSA-65", MLDSAParameters.ml_dsa_65,
+            "ML-DSA-87", MLDSAParameters.ml_dsa_87
+    );
 
     static {
-        if (SIG_PLACEHOLDER.length != 64) {
-            throw new IllegalStateException("SIG_PLACEHOLDER must be 64 bytes, got " + SIG_PLACEHOLDER.length);
-        }
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             Security.addProvider(new BouncyCastleProvider());
         }
     }
 
     private PdfAiTrustEmbedder() {
+    }
+
+    private static byte[] buildSigPlaceholder(String algorithm) {
+        Integer expectedLen = SIGNATURE_LENGTHS.get(algorithm);
+        if (expectedLen == null) {
+            throw new IllegalArgumentException("Unsupported signature algorithm: " + algorithm);
+        }
+        String prefix = "__PDF_AI_TRUST_" + algorithm.replace('-', '_') + "_SIG_PLACEHOLDER_V2_";
+        StringBuilder sb = new StringBuilder(expectedLen);
+        sb.append(prefix);
+        int idx = 0;
+        while (sb.length() < expectedLen) {
+            sb.append((char) ('0' + (idx % 10)));
+            idx++;
+        }
+        return sb.substring(0, expectedLen).getBytes(StandardCharsets.US_ASCII);
     }
 
     public static void main(String[] args) throws Exception {
@@ -137,6 +177,7 @@ public final class PdfAiTrustEmbedder {
                 : fm.getOrDefault("title", docId);
         String issuerUrl = opts.getOrDefault("issuer-url", "");
         String cliPrivateKey = opts.getOrDefault("private-key", "");
+        String requestedAlg = normalizeAlgorithm(opts.getOrDefault("signature-algorithm", DEFAULT_SIGNATURE_ALGORITHM));
         Path keysDir = Paths.get(opts.getOrDefault("keys-dir", "keys"));
 
         String canonicalLayerSha256 = sha256Hex(canonicalBytes);
@@ -144,7 +185,14 @@ public final class PdfAiTrustEmbedder {
         String manifestSha256 = sha256Hex(manifestBytes);
 
         // Optional informational legacy visible-text digest if needed for audit comparison
-        KeyMaterial keys = resolveSigningKeys(cliPrivateKey, keysDir);
+        KeyMaterial keys = resolveSigningKeys(cliPrivateKey, keysDir, requestedAlg);
+        String sigAlg = keys.algorithm;
+        if ("Ed25519".equals(sigAlg)) {
+            System.err.println("[pdf-ai-trust] WARNING: Ed25519 is deprecated per NIST Dec 30, 2026 PQC transition timelines "
+                    + "(disallowed for new signatures after Dec 31, 2027). Migrate to ML-DSA-65 (FIPS 204).");
+        }
+        byte[] sigPlaceholder = buildSigPlaceholder(sigAlg);
+        int expectedSigLen = SIGNATURE_LENGTHS.get(sigAlg);
         String keyId = sha256Hex(keys.publicSpkiDer);
         String generatedUtc = DateTimeFormatter.ISO_INSTANT.format(
                 Instant.now().truncatedTo(ChronoUnit.SECONDS));
@@ -157,7 +205,8 @@ public final class PdfAiTrustEmbedder {
                 manifestSha256,
                 ZERO_HEX_64,
                 keyId,
-                issuerUrl
+                issuerUrl,
+                sigAlg
         );
 
         byte[] pdfBytes = renderContainerWithPlaceholders(
@@ -165,17 +214,17 @@ public final class PdfAiTrustEmbedder {
                 docTitle,
                 canonicalBytes,
                 placeholderRecordBytes,
-                SIG_PLACEHOLDER,
+                sigPlaceholder,
                 manifestBytes
         );
 
         int recOffset = indexOfUnique(pdfBytes, placeholderRecordBytes, "integrity-record.json placeholder");
-        int sigOffset = indexOfUnique(pdfBytes, SIG_PLACEHOLDER, "integrity-record.sig placeholder");
+        int sigOffset = indexOfUnique(pdfBytes, sigPlaceholder, "integrity-record.sig placeholder");
 
         String sealedPdfSha256 = sha256OutsideTwoRanges(
                 pdfBytes,
                 recOffset, placeholderRecordBytes.length,
-                sigOffset, SIG_PLACEHOLDER.length
+                sigOffset, sigPlaceholder.length
         );
 
         String bindingInput = sealedPdfSha256 + canonicalLayerSha256 + manifestSha256;
@@ -189,7 +238,8 @@ public final class PdfAiTrustEmbedder {
                 manifestSha256,
                 wholeDocBindingSha256,
                 keyId,
-                issuerUrl
+                issuerUrl,
+                sigAlg
         );
         if (finalRecordBytes.length != placeholderRecordBytes.length) {
             throw new IllegalStateException(
@@ -197,9 +247,10 @@ public final class PdfAiTrustEmbedder {
                             + placeholderRecordBytes.length + " vs " + finalRecordBytes.length);
         }
 
-        byte[] signatureBytes = signEd25519(keys.privateKey, finalRecordBytes);
-        if (signatureBytes.length != 64) {
-            throw new IllegalStateException("Expected 64-byte Ed25519 signature, got " + signatureBytes.length);
+        byte[] signatureBytes = signPayload(keys, finalRecordBytes);
+        if (signatureBytes.length != expectedSigLen) {
+            throw new IllegalStateException(
+                    "Expected " + expectedSigLen + "-byte " + sigAlg + " signature, got " + signatureBytes.length);
         }
 
         System.arraycopy(finalRecordBytes, 0, pdfBytes, recOffset, finalRecordBytes.length);
@@ -216,7 +267,7 @@ public final class PdfAiTrustEmbedder {
         }
 
         System.out.println("[pdf-ai-trust] Embedded & sealed PDF/A-3 /AF layers -> " + absOut);
-        System.out.println("[pdf-ai-trust] doc_id=" + docId + " key_id=" + keyId + " mode=" + SEALING_MODE);
+        System.out.println("[pdf-ai-trust] doc_id=" + docId + " alg=" + sigAlg + " key_id=" + keyId + " mode=" + SEALING_MODE);
         System.out.println("[pdf-ai-trust] sealed_pdf_sha256=" + sealedPdfSha256);
         System.out.println("[pdf-ai-trust] canonical_layer_sha256=" + canonicalLayerSha256);
         System.out.println("[pdf-ai-trust] manifest_sha256=" + manifestSha256);
@@ -259,7 +310,8 @@ public final class PdfAiTrustEmbedder {
             String manifestSha,
             String wholeDocSha,
             String keyId,
-            String issuerUrl
+            String issuerUrl,
+            String signatureAlgorithm
     ) {
         Map<String, Object> record = new LinkedHashMap<>();
         record.put("canonical_layer_sha256", canonicalSha);
@@ -274,7 +326,7 @@ public final class PdfAiTrustEmbedder {
         record.put("schema_version", SCHEMA_VERSION);
         record.put("sealed_pdf_sha256", sealedPdfSha256);
         record.put("sealing_mode", SEALING_MODE);
-        record.put("signature_algorithm", "Ed25519");
+        record.put("signature_algorithm", signatureAlgorithm);
         record.put("visible_text_canonicalizer", VISIBLE_CANONICALIZER);
         record.put("whole_document_binding_sha256", wholeDocSha);
         return rfc8785Canonicalize(record).getBytes(StandardCharsets.UTF_8);
@@ -592,14 +644,99 @@ public final class PdfAiTrustEmbedder {
         return sb.toString();
     }
 
+    private static String normalizeAlgorithm(String rawAlg) {
+        if (rawAlg == null || rawAlg.isBlank() || rawAlg.startsWith("${")) {
+            return DEFAULT_SIGNATURE_ALGORITHM;
+        }
+        String trimmed = rawAlg.trim();
+        for (String supported : SIGNATURE_LENGTHS.keySet()) {
+            if (supported.equalsIgnoreCase(trimmed)) {
+                return supported;
+            }
+        }
+        throw new IllegalArgumentException(
+                "Unsupported signature algorithm '" + rawAlg + "'. Supported: " + SIGNATURE_LENGTHS.keySet());
+    }
+
     private static final class KeyMaterial {
-        final Ed25519PrivateKeyParameters privateKey;
+        final String algorithm;
+        final MLDSAPrivateKeyParameters mldsaPrivateKey;
+        final Ed25519PrivateKeyParameters ed25519PrivateKey;
         final byte[] publicSpkiDer;
 
-        KeyMaterial(Ed25519PrivateKeyParameters privateKey, byte[] publicSpkiDer) {
-            this.privateKey = privateKey;
+        KeyMaterial(String algorithm, MLDSAPrivateKeyParameters mldsaPrivateKey, byte[] publicSpkiDer) {
+            this.algorithm = algorithm;
+            this.mldsaPrivateKey = mldsaPrivateKey;
+            this.ed25519PrivateKey = null;
             this.publicSpkiDer = publicSpkiDer;
         }
+
+        KeyMaterial(Ed25519PrivateKeyParameters ed25519PrivateKey, byte[] publicSpkiDer) {
+            this.algorithm = "Ed25519";
+            this.mldsaPrivateKey = null;
+            this.ed25519PrivateKey = ed25519PrivateKey;
+            this.publicSpkiDer = publicSpkiDer;
+        }
+    }
+
+    private static byte[] encodeRfc9881SeedPkcs8(String alg, byte[] seed32) throws IOException {
+        if (seed32.length != 32) {
+            throw new IllegalArgumentException("Expected 32-byte ML-DSA seed, got " + seed32.length);
+        }
+        // RFC 9881 Section 6 seed-only PrivateKey CHOICE: [0] IMPLICIT OCTET STRING (tag 0x80, len 0x20)
+        AlgorithmIdentifier algId = new AlgorithmIdentifier(MLDSA_OIDS.get(alg));
+        return new PrivateKeyInfo(algId, new DERTaggedObject(false, 0, new DEROctetString(seed32))).getEncoded();
+    }
+
+    private static KeyMaterial keyMaterialFromDer(byte[] derBytes, String requestedAlg) throws IOException {
+        if (derBytes.length == 32) {
+            if ("Ed25519".equals(requestedAlg)) {
+                Ed25519PrivateKeyParameters priv = new Ed25519PrivateKeyParameters(derBytes, 0);
+                Ed25519PublicKeyParameters pub = priv.generatePublicKey();
+                byte[] spkiDer = SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(pub).getEncoded();
+                return new KeyMaterial(priv, spkiDer);
+            }
+            MLDSAParameters params = MLDSA_PARAMS.get(requestedAlg);
+            MLDSAPrivateKeyParameters priv = new MLDSAPrivateKeyParameters(params, derBytes);
+            MLDSAPublicKeyParameters pub = priv.getPublicKeyParameters();
+            byte[] spkiDer = org.bouncycastle.pqc.crypto.util.SubjectPublicKeyInfoFactory
+                    .createSubjectPublicKeyInfo(pub).getEncoded();
+            return new KeyMaterial(requestedAlg, priv, spkiDer);
+        }
+
+        PrivateKeyInfo pki = PrivateKeyInfo.getInstance(derBytes);
+        ASN1ObjectIdentifier oid = pki.getPrivateKeyAlgorithm().getAlgorithm();
+
+        // Check ML-DSA OIDs (handles RFC 9881 [0] IMPLICIT 0x80 0x20 <32B>, BC 1.79 0x04 0x20 <32B>, or expanded key)
+        for (Map.Entry<String, ASN1ObjectIdentifier> entry : MLDSA_OIDS.entrySet()) {
+            if (entry.getValue().equals(oid)) {
+                String alg = entry.getKey();
+                MLDSAParameters params = MLDSA_PARAMS.get(alg);
+                byte[] inner = pki.getPrivateKey().getOctets();
+                MLDSAPrivateKeyParameters priv;
+                if (inner.length == 34 && (inner[0] == (byte) 0x80 || inner[0] == (byte) 0x04) && inner[1] == 0x20) {
+                    byte[] seed = Arrays.copyOfRange(inner, 2, 34);
+                    priv = new MLDSAPrivateKeyParameters(params, seed);
+                } else if (inner.length == 32) {
+                    priv = new MLDSAPrivateKeyParameters(params, inner);
+                } else {
+                    priv = (MLDSAPrivateKeyParameters) org.bouncycastle.pqc.crypto.util.PrivateKeyFactory.createKey(pki);
+                }
+                MLDSAPublicKeyParameters pub = priv.getPublicKeyParameters();
+                byte[] spkiDer = org.bouncycastle.pqc.crypto.util.SubjectPublicKeyInfoFactory
+                        .createSubjectPublicKeyInfo(pub).getEncoded();
+                return new KeyMaterial(alg, priv, spkiDer);
+            }
+        }
+
+        // Legacy Ed25519 (OID 1.3.101.112)
+        Object keyObj = PrivateKeyFactory.createKey(pki);
+        if (keyObj instanceof Ed25519PrivateKeyParameters edPriv) {
+            Ed25519PublicKeyParameters edPub = edPriv.generatePublicKey();
+            byte[] spkiDer = SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(edPub).getEncoded();
+            return new KeyMaterial(edPriv, spkiDer);
+        }
+        throw new IllegalArgumentException("Unsupported private key algorithm OID: " + oid);
     }
 
     /**
@@ -608,7 +745,7 @@ public final class PdfAiTrustEmbedder {
      * (2) AI_TRUST_PRIVATE_KEY environment variable
      * (3) Auto-generated local dev keypair in keys/ (gitignored)
      */
-    private static KeyMaterial resolveSigningKeys(String cliPrivateKey, Path keysDir) throws Exception {
+    private static KeyMaterial resolveSigningKeys(String cliPrivateKey, Path keysDir, String requestedAlg) throws Exception {
         String candidate = null;
         if (cliPrivateKey != null && !cliPrivateKey.isBlank() && !cliPrivateKey.startsWith("${")) {
             candidate = cliPrivateKey.trim();
@@ -620,38 +757,50 @@ public final class PdfAiTrustEmbedder {
         }
 
         if (candidate != null) {
-            Ed25519PrivateKeyParameters priv = parsePrivateKey(candidate);
-            Ed25519PublicKeyParameters pub = priv.generatePublicKey();
-            byte[] spkiDer = SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(pub).getEncoded();
-            return new KeyMaterial(priv, spkiDer);
+            return parsePrivateKey(candidate, requestedAlg);
         }
 
         Files.createDirectories(keysDir);
-        Path devPrivPath = keysDir.resolve("ai-trust-private.pem");
-        Path devPubPath = keysDir.resolve("ai-trust-public.pem");
+        String prefix = "Ed25519".equals(requestedAlg)
+                ? "ai-trust"
+                : "ai-trust-" + requestedAlg.toLowerCase().replace("-", "");
+        Path devPrivPath = keysDir.resolve(prefix + "-private.pem");
+        Path devPubPath = keysDir.resolve(prefix + "-public.pem");
 
         if (Files.isRegularFile(devPrivPath)) {
-            Ed25519PrivateKeyParameters priv = parsePrivateKey(Files.readString(devPrivPath, StandardCharsets.UTF_8));
-            Ed25519PublicKeyParameters pub = priv.generatePublicKey();
-            byte[] spkiDer = SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(pub).getEncoded();
+            KeyMaterial km = parsePrivateKey(Files.readString(devPrivPath, StandardCharsets.UTF_8), requestedAlg);
             if (!Files.isRegularFile(devPubPath)) {
-                writePem(devPubPath, "PUBLIC KEY", spkiDer);
+                writePem(devPubPath, "PUBLIC KEY", km.publicSpkiDer);
             }
+            return km;
+        }
+
+        if ("Ed25519".equals(requestedAlg)) {
+            Ed25519PrivateKeyParameters priv = new Ed25519PrivateKeyParameters(new SecureRandom());
+            Ed25519PublicKeyParameters pub = priv.generatePublicKey();
+            byte[] pkcs8Der = PrivateKeyInfoFactory.createPrivateKeyInfo(priv).getEncoded();
+            byte[] spkiDer = SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(pub).getEncoded();
+            writePem(devPrivPath, "PRIVATE KEY", pkcs8Der);
+            writePem(devPubPath, "PUBLIC KEY", spkiDer);
+            System.out.println("[pdf-ai-trust] Generated local dev legacy Ed25519 keypair in " + keysDir.toAbsolutePath());
             return new KeyMaterial(priv, spkiDer);
         }
 
-        Ed25519PrivateKeyParameters priv = new Ed25519PrivateKeyParameters(new SecureRandom());
-        Ed25519PublicKeyParameters pub = priv.generatePublicKey();
-        byte[] pkcs8Der = PrivateKeyInfoFactory.createPrivateKeyInfo(priv).getEncoded();
-        byte[] spkiDer = SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(pub).getEncoded();
+        byte[] seed = new byte[32];
+        new SecureRandom().nextBytes(seed);
+        MLDSAPrivateKeyParameters priv = new MLDSAPrivateKeyParameters(MLDSA_PARAMS.get(requestedAlg), seed);
+        MLDSAPublicKeyParameters pub = priv.getPublicKeyParameters();
+        byte[] pkcs8Der = encodeRfc9881SeedPkcs8(requestedAlg, seed);
+        byte[] spkiDer = org.bouncycastle.pqc.crypto.util.SubjectPublicKeyInfoFactory
+                .createSubjectPublicKeyInfo(pub).getEncoded();
 
         writePem(devPrivPath, "PRIVATE KEY", pkcs8Der);
         writePem(devPubPath, "PUBLIC KEY", spkiDer);
-        System.out.println("[pdf-ai-trust] Generated local dev Ed25519 keypair in " + keysDir.toAbsolutePath());
-        return new KeyMaterial(priv, spkiDer);
+        System.out.println("[pdf-ai-trust] Generated local dev " + requestedAlg + " (FIPS 204) keypair in " + keysDir.toAbsolutePath());
+        return new KeyMaterial(requestedAlg, priv, spkiDer);
     }
 
-    private static Ed25519PrivateKeyParameters parsePrivateKey(String value) throws IOException {
+    private static KeyMaterial parsePrivateKey(String value, String requestedAlg) throws IOException {
         String raw = value.trim();
         if (!raw.contains("-----BEGIN") && !raw.contains("\n") && !raw.contains("\r")) {
             try {
@@ -669,14 +818,11 @@ public final class PdfAiTrustEmbedder {
                 if (obj == null) {
                     throw new IllegalArgumentException("Invalid PEM private key");
                 }
-                return (Ed25519PrivateKeyParameters) PrivateKeyFactory.createKey(obj.getContent());
+                return keyMaterialFromDer(obj.getContent(), requestedAlg);
             }
         }
         byte[] decoded = Base64.getDecoder().decode(raw.replaceAll("\\s+", ""));
-        if (decoded.length == 32) {
-            return new Ed25519PrivateKeyParameters(decoded, 0);
-        }
-        return (Ed25519PrivateKeyParameters) PrivateKeyFactory.createKey(decoded);
+        return keyMaterialFromDer(decoded, requestedAlg);
     }
 
     private static void writePem(Path outPath, String type, byte[] derBytes) throws IOException {
@@ -687,9 +833,15 @@ public final class PdfAiTrustEmbedder {
         Files.writeString(outPath, sw.toString(), StandardCharsets.UTF_8);
     }
 
-    private static byte[] signEd25519(Ed25519PrivateKeyParameters privateKey, byte[] payload) {
+    private static byte[] signPayload(KeyMaterial keys, byte[] payload) throws Exception {
+        if (keys.mldsaPrivateKey != null) {
+            MLDSASigner signer = new MLDSASigner();
+            signer.init(true, keys.mldsaPrivateKey);
+            signer.update(payload, 0, payload.length);
+            return signer.generateSignature();
+        }
         Ed25519Signer signer = new Ed25519Signer();
-        signer.init(true, privateKey);
+        signer.init(true, keys.ed25519PrivateKey);
         signer.update(payload, 0, payload.length);
         return signer.generateSignature();
     }

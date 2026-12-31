@@ -40,7 +40,7 @@
 \end{table*}
 
 \begin{table*}[!t]
-\caption{Security Ablation: Unsigned PDF/A-3b (\texttt{/AF} Only) vs.\ Sealed \texttt{pdf-ai-trust} Container}
+\caption{Security Ablation: Unsigned PDF/A-3b (\texttt{/AF} Only) vs.\ Sealed \texttt{pdf-ai-trust} Container (\texttt{ML-DSA-65})}
 \label{tab:security_ablation}
 \centering
 \begin{tabular}{llll}
@@ -50,28 +50,30 @@
 C1: Post-signing text edit (\texttt{insert\_text}) & ACCEPTED (stale \texttt{/AF}) & \textbf{REJECTED} & Stage~4 ($H_{\text{pdf}}$ byte seal) \\
 C5: Opaque white overlay (\texttt{saveIncr()}) & ACCEPTED (blind) & \textbf{REJECTED} & Stage~4 ($P[b_1\!:\!L]$ slice) \\
 C6: Decoy \texttt{canonical-ai.md} in \texttt{/AF} & ACCEPTED (\textbf{spoofed}) & \textbf{REJECTED} & Stage~1 (duplicate \texttt{/AF}) \\
-C2: Edit MD + recompute SHA-256 (no key) & N/A (unsigned) & \textbf{TRUST\_REVOKED} & Stage~3 (Ed25519 first) \\
+C2: Edit MD + recompute SHA-256 (no key) & N/A (unsigned) & \textbf{TRUST\_REVOKED} & Stage~3 (\texttt{ML-DSA-65} first) \\
 C3: Signed \texttt{schema\_version} = \texttt{9.9.0} & N/A (no manifest) & \textbf{CONTROLLED\_FALLBACK} & Stage~5 (schema check) \\
 C4: Missing \texttt{gfm\_tables} capability & N/A (no manifest) & \textbf{CONTROLLED\_FALLBACK} & Stage~5 (cap.\ check) \\
-C6b: Earlier decoy bytes / 65B \texttt{.sig} / JCS pad & N/A (raw scan) & \textbf{REJECTED} & Stages~1--2 (xref, 64B, JCS) \\
+C6b: Earlier decoy bytes / 3,310B \texttt{.sig} / JCS pad & N/A (raw scan) & \textbf{REJECTED} & Stages~1--2 (xref, len, JCS) \\
+PQC Downgrade: Legacy \texttt{Ed25519} (no opt-in) & N/A (no alg policy) & \textbf{TRUST\_REVOKED} & Stage~3 (NIST 2026 policy) \\
+PQC Alg/Key Confusion: wrong len or key class & N/A (no alg policy) & \textbf{REJECTED / REVOKED} & Stage~3 (len + type guard) \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{table*}[!t]
-\caption{Build Time (1 Warm-Up + 3 Timed Runs, Mean $\pm$ SD), Pure-Python Verify Latency (50 Iters/Doc; Overall Mean $11.29\pm3.40$\,ms, p50 10.75\,ms, p95 14.87\,ms), Size Overhead, Token Savings, and Chunking Stats}
+\caption{Build Time (1 Warm-Up + 3 Timed Runs, Mean $\pm$ SD), Pure-Python \texttt{ML-DSA-65} Verify Latency (50 Iters/Doc; Overall Mean $12.05\pm4.90$\,ms, p50 10.89\,ms, p95 18.08\,ms), Size Overhead, Token Savings, and Chunking Stats}
 \label{tab:performance}
 \centering
 \begin{tabular}{lrrrrrrrr}
 \toprule
 \textbf{Corpus} & \textbf{\texttt{pdf2} (s)} & \textbf{Trust (s)} & \textbf{$\Delta$ (s)} & \textbf{p50 / p95 / $\mu\pm$SD (ms)} & \textbf{Base $\rightarrow$ Sealed (B)} & \textbf{Ovh.$^{\ast}$} & \textbf{Sav.\ vs.\ 4llm} & \textbf{Chunks (Wds)} \\
 \midrule
-\texttt{01-simple-narrative} & 8.41$\pm$0.27 & 9.70$\pm$0.32 & +1.29 & 9.47 / 12.40 / 9.94$\pm$1.23 & 11,690 $\rightarrow$ 62,039 & +430.7\% & \textbf{+27.2\%} & 4 (53.5) \\
-\texttt{02-complex-audit} & 7.39$\pm$0.26 & 8.59$\pm$0.05 & +1.20 & 9.93 / 12.59 / 10.84$\pm$5.94 & 10,052 $\rightarrow$ 60,458 & +501.5\% & \textbf{+18.8\%} & 5 (53.8) \\
-\texttt{02-table-heavy} & 9.75$\pm$1.10 & 10.24$\pm$0.46 & +0.49 & 10.58 / 14.95 / 11.40$\pm$1.89 & 17,381 $\rightarrow$ 73,675 & +323.9\% & \textbf{+21.7\%} & 9 (84.6) \\
-\texttt{03-fig-fn-heavy} & 8.39$\pm$0.19 & 10.92$\pm$1.29 & +2.53 & 12.55 / 15.48 / 12.99$\pm$1.20 & 164,204 $\rightarrow$ 226,289 & +37.8\% & \textbf{+20.0\%} & 7 (96.0) \\
+\texttt{01-simple-narrative} & 8.41$\pm$0.27 & 9.70$\pm$0.32 & +1.29 & 9.60 / 13.90 / 10.35$\pm$1.91 & 11,690 $\rightarrow$ 65,290 & +458.5\% & \textbf{+27.2\%} & 4 (53.5) \\
+\texttt{02-complex-audit} & 7.39$\pm$0.26 & 8.59$\pm$0.05 & +1.20 & 10.80 / 19.50 / 12.83$\pm$6.53 & 10,052 $\rightarrow$ 63,707 & +533.8\% & \textbf{+18.8\%} & 5 (53.8) \\
+\texttt{02-table-heavy} & 9.75$\pm$1.10 & 10.24$\pm$0.46 & +0.49 & 9.96 / 13.71 / 11.03$\pm$3.08 & 17,381 $\rightarrow$ 76,929 & +342.6\% & \textbf{+21.7\%} & 9 (84.6) \\
+\texttt{03-fig-fn-heavy} & 8.39$\pm$0.19 & 10.92$\pm$1.29 & +2.53 & 12.37 / 19.13 / 13.96$\pm$5.78 & 164,204 $\rightarrow$ 229,539 & +39.8\% & \textbf{+20.0\%} & 7 (96.0) \\
 \midrule
-\multicolumn{9}{l}{\footnotesize $^{\ast}$Fixed $\approx$50\,KB PDF/A-3b archival baseline (embedded DejaVu TrueType fonts, ICC profile, XMP). Cryptographic metadata (\texttt{integrity-record.json} $\approx$718\,B, \texttt{.sig} 64\,B) is negligible. Aggregate token savings: \textbf{21.4\%} vs.\ \texttt{pymupdf4llm} (3,143 vs.\ 3,999), \textbf{8.6\%} vs.\ \texttt{pypdf} (3,143 vs.\ 3,438).} \\
+\multicolumn{9}{l}{\footnotesize $^{\ast}$Fixed $\approx$50\,KB PDF/A-3b baseline (fonts, ICC, XMP) plus \texttt{integrity-record.json} (717--726\,B) and 3,309\,B \texttt{ML-DSA-65} \texttt{.sig} (+3,245\,B vs.\ legacy 64\,B \texttt{Ed25519}). Build times reflect the pre-upgrade DITA-OT/\texttt{pdf2} baseline; aggregate token savings: \textbf{21.4\%} vs.\ \texttt{pymupdf4llm} (3,143 vs.\ 3,999), \textbf{8.6\%} vs.\ \texttt{pypdf} (3,143 vs.\ 3,438).} \\
 \bottomrule
 \end{tabular}
 \end{table*}

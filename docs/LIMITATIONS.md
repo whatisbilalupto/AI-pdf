@@ -10,7 +10,7 @@ This document records the current architectural, operational, and evaluation lim
 
 ## 2. Single-Signer Trust Model
 
-- `integrity-record.json` binds a single `key_id` and a single 64-byte raw Ed25519 signature (`integrity-record.sig`).
+- `integrity-record.json` binds a single `key_id` and a single raw **FIPS 204 `ML-DSA-65`** signature (3,309 bytes; or 2,420 B for `ML-DSA-44`, 4,627 B for `ML-DSA-87`, and 64 B for deprecated legacy `Ed25519` verify-only archives).
 - Multi-party co-signing (e.g., author + legal reviewer + release engineer), threshold signatures, and X.509 certificate chains are not yet supported.
 
 ## 3. No Built-In Key Revocation or Timestamping
@@ -21,7 +21,8 @@ This document records the current architectural, operational, and evaluation lim
 ## 4. Verification Runtime Requirement
 
 - Standard desktop PDF viewers (Adobe Acrobat, Preview, Chrome PDFium) display the human-visible PDF/A-3b body and list `/AF` attachments, but they **do not** natively execute the `pdf-ai-trust` 6-stage verification gateway.
-- Enforcement requires routing ingestion through the Python gateway (`gateway/verify_gateway.py`) or a conforming port implementing identical `/AF -> xref` parsing, RFC 8785 JCS canonicalization, Ed25519 verification, and whole-PDF byte-range hashing.
+- Enforcement requires routing ingestion through the Python gateway (`gateway/verify_gateway.py`) with `cryptography >= 46` and OpenSSL 3.5+ (for native FIPS 204 `ML-DSA` support), or a conforming port implementing identical `/AF -> xref` parsing, RFC 8785 JCS canonicalization, `ML-DSA-65` verification, and whole-PDF byte-range hashing.
+- Note on private key interop: BouncyCastle 1.79 emits ML-DSA PKCS#8 seeds with ASN.1 tag `0x04` (`OCTET STRING`), whereas RFC 9881 and OpenSSL 3.5+/4.x expect `[0] IMPLICIT` (`0x80`). `PdfAiTrustEmbedder` writes RFC 9881 seed-only PKCS#8 by default and accepts both encodings (plus raw 32-byte seeds) on load.
 - Strict fail-closed behavior assumes the consumer does **not** implement legacy `PDFTextStripper` / `pypdf` fallback on `REJECTED` or `TRUST_REVOKED` verdicts.
 
 ## 5. PDF/A-3b & Incremental Workflow Constraints

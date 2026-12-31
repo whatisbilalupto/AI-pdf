@@ -41,22 +41,25 @@ All numbers below are generated directly from reproducible scripts in `evaluatio
 | **C1:** Post-signing visible text edit (`insert_text`) | ACCEPTED (naive ingester trusts stale `/AF`) | **REJECTED** (`payload_for_llm=None`) | **Stage 4** (`H_pdf` byte seal) |
 | **C5:** Opaque white rectangle overlay (`saveIncr()`) | ACCEPTED (text-stripper & naive `/AF` blind) | **REJECTED** (`payload_for_llm=None`) | **Stage 4** (`P[b1:L]` covers incremental update) |
 | **C6:** Decoy `canonical-ai.md` prepended to `/AF` | ACCEPTED (naive ingester returns **spoofed** payload) | **REJECTED** (`payload_for_llm=None`) | **Stage 1** (duplicate `/AF` rejection) |
-| **C2:** Edit `canonical-ai.md` + recompute SHA-256 (no key) | *(N/A — no signature)* | **TRUST_REVOKED** (`payload_for_llm=None`) | **Stage 3** (Ed25519 verify first) |
+| **C2:** Edit `canonical-ai.md` + recompute SHA-256 (no key) | *(N/A — no signature)* | **TRUST_REVOKED** (`payload_for_llm=None`) | **Stage 3** (`ML-DSA-65` verify first) |
 | **C3:** Signed `schema_version` bumped to `"9.9.0"` | *(N/A — no manifest check)* | **CONTROLLED_FALLBACK** | **Stage 5** (schema negotiation) |
 | **C4:** Missing required `"gfm_tables"` capability | *(N/A — no capability check)* | **CONTROLLED_FALLBACK** | **Stage 5** (capability negotiation) |
-| **C6b:** Earlier decoy bytes / 65B `.sig` / JCS space pad | *(N/A — raw scan / no JCS)* | **REJECTED** (`payload_for_llm=None`) | **Stage 1** (xref + 64B) / **Stage 2** (JCS) |
+| **C6b:** Earlier decoy bytes / 3,310 B `.sig` / JCS space pad | *(N/A — raw scan / no JCS)* | **REJECTED** (`payload_for_llm=None`) | **Stage 1** (xref + exact len) / **Stage 2** (JCS) |
+| **PQC Downgrade:** Legacy `Ed25519` PDF without opt-in flag | *(N/A — no alg policy)* | **TRUST_REVOKED** (`payload_for_llm=None`) | **Stage 3** (NIST Dec 30, 2026 policy) |
+| **PQC Alg Confusion:** `ML-DSA-44` w/ 3,309 B `.sig` | *(N/A — no alg check)* | **REJECTED** (`payload_for_llm=None`) | **Stage 3** (per-alg length check) |
+| **PQC Key Mismatch:** `Ed25519` key class w/ `ML-DSA-65` | *(N/A — no key check)* | **TRUST_REVOKED** (`payload_for_llm=None`) | **Stage 3** (`isinstance` key-type guard) |
 
 ---
 
 ## Table 4: Build Time, Verification Latency, Size Overhead, Token Savings & Chunking
 
-*Build protocol = 1 discarded warm-up + 3 timed DITA-OT 4.4.2 runs/doc (mean ± SD). Verification latency = 50 iterations/doc in pure Python (200 total runs; **overall mean 11.29 ± 3.40 ms, p50 10.75 ms, p95 14.87 ms**).*
+*Build protocol = 1 discarded warm-up + 3 timed DITA-OT 4.4.2 runs/doc (mean ± SD; pre-upgrade `pdf2`/embedder baseline). Verification latency = 50 iterations/doc in pure Python with **FIPS 204 `ML-DSA-65`** (200 total runs; **overall mean 12.05 ± 4.90 ms, p50 10.89 ms, p95 18.08 ms** — just +0.14 ms median over legacy `Ed25519` p50 10.75 ms).*
 
-| Document | `pdf2` (s) | `pdf-ai-trust` (s) | Delta (s) | Verify p50 / p95 / Mean ± SD (ms) | Base → Sealed PDF (B) | Overhead* | `canonical` vs `pypdf` / `pymupdf4llm` Tokens | Savings vs `pymupdf4llm` | Chunks (Avg Wds) |
+| Document | `pdf2` (s) | `pdf-ai-trust` (s) | Delta (s) | Verify p50 / p95 / Mean ± SD (ms) | Base → Sealed (B) | Overhead* | `canonical` vs `pypdf` / `pymupdf4llm` Tokens | Savings vs `pymupdf4llm` | Chunks (Avg Wds) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `01-simple-narrative` | 8.41 ± 0.27 | 9.70 ± 0.32 | +1.29 | 9.47 / 12.40 / 9.94 ± 1.23 | 11,690 → 62,039 | +430.7% | 268 vs 331 / 368 | **+27.2%** | 4 (53.5) |
-| `02-complex-cals-tables-footnotes` | 7.39 ± 0.26 | 8.59 ± 0.05 | +1.20 | 9.93 / 12.59 / 10.84 ± 5.94 | 10,052 → 60,458 | +501.5% | 306 vs 310 / 377 | **+18.8%** | 5 (53.8) |
-| `02-table-heavy` | 9.75 ± 1.10 | 10.24 ± 0.46 | +0.49 | 10.58 / 14.95 / 11.40 ± 1.89 | 17,381 → 73,675 | +323.9% | 1,587 vs 1,600 / 2,027 | **+21.7%** | 9 (84.6) |
-| `03-figure-footnote-heavy` | 8.39 ± 0.19 | 10.92 ± 1.29 | +2.53 | 12.55 / 15.48 / 12.99 ± 1.20 | 164,204 → 226,289 | +37.8% | 982 vs 1,197 / 1,227 | **+20.0%** | 7 (96.0) |
+| `01-simple-narrative` | 8.41 ± 0.27 | 9.70 ± 0.32 | +1.29 | 9.60 / 13.90 / 10.35 ± 1.91 | 11,690 → 65,290 | +458.5% | 268 vs 331 / 368 | **+27.2%** | 4 (53.5) |
+| `02-complex-cals-tables-footnotes` | 7.39 ± 0.26 | 8.59 ± 0.05 | +1.20 | 10.80 / 19.50 / 12.83 ± 6.53 | 10,052 → 63,707 | +533.8% | 306 vs 310 / 377 | **+18.8%** | 5 (53.8) |
+| `02-table-heavy` | 9.75 ± 1.10 | 10.24 ± 0.46 | +0.49 | 9.96 / 13.71 / 11.03 ± 3.08 | 17,381 → 76,929 | +342.6% | 1,587 vs 1,600 / 2,027 | **+21.7%** | 9 (84.6) |
+| `03-figure-footnote-heavy` | 8.39 ± 0.19 | 10.92 ± 1.29 | +2.53 | 12.37 / 19.13 / 13.96 ± 5.78 | 164,204 → 229,539 | +39.8% | 982 vs 1,197 / 1,227 | **+20.0%** | 7 (96.0) |
 
-*\*Size overhead is dominated by a fixed ~50 KB PDF/A-3b archival baseline (embedded DejaVu TrueType fonts + sRGB ICC output intent + XMP extension schema). The cryptographic metadata (`integrity-record.json` ≈ 718 B, `integrity-record.sig` = 64 B) and Flate-compressed `canonical-ai.md` (1.3–6.1 KB raw) contribute only a few kilobytes; on image-bearing documents (`03-figure-footnote-heavy`), total overhead drops to +37.8%.*
+*\*Size overhead comprises a fixed ~50 KB PDF/A-3b archival baseline (embedded DejaVu TrueType fonts + sRGB ICC output intent + XMP extension schema), Flate-compressed `canonical-ai.md` (1.3–6.1 KB raw), `integrity-record.json` (717–726 B), and the raw **3,309-byte `ML-DSA-65`** signature (+3,245 B over legacy 64 B `Ed25519`). On image-bearing documents (`03-figure-footnote-heavy`), total overhead is +39.8% (+2.0 pp vs. legacy `Ed25519` at +37.8%).*

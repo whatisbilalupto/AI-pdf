@@ -8,14 +8,16 @@ from pathlib import Path
 
 import pytest
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 
 from gateway.verify_gateway import TrustDecision, VerificationGateway
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_PDF = REPO_ROOT / "out" / "01-simple-narrative" / "policy.pdf"
-PUBLIC_KEY_PATH = REPO_ROOT / "keys" / "ai-trust-public.pem"
+MLDSA_PUBLIC_KEY_PATH = REPO_ROOT / "keys" / "ai-trust-mldsa65-public.pem"
+LEGACY_PUBLIC_KEY_PATH = REPO_ROOT / "keys" / "ai-trust-public.pem"
 
 
 def _start_key_server(routes: dict[str, bytes]) -> tuple[ThreadingHTTPServer, int]:
@@ -52,7 +54,7 @@ def _load_valid_pub_pem() -> bytes | None:
         p = Path(env_pub)
         if p.is_file():
             return p.read_bytes()
-    for cand in (PUBLIC_KEY_PATH, REPO_ROOT / "keys" / "ci-public.pem"):
+    for cand in (MLDSA_PUBLIC_KEY_PATH, REPO_ROOT / "keys" / "ci-public.pem", LEGACY_PUBLIC_KEY_PATH):
         if cand.is_file():
             return cand.read_bytes()
     return None
@@ -63,7 +65,10 @@ def test_public_key_url_trusted_and_revoked() -> None:
     if not SAMPLE_PDF.is_file() or valid_pem is None:
         pytest.skip("Sample PDF or dev/CI public key not present; run DITA-OT build first.")
 
-    wrong_key = Ed25519PrivateKey.generate().public_key()
+    loaded_key = serialization.load_pem_public_key(valid_pem)
+    allow_legacy = isinstance(loaded_key, Ed25519PublicKey)
+
+    wrong_key = MLDSA65PrivateKey.generate().public_key()
     wrong_pem = wrong_key.public_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PublicFormat.SubjectPublicKeyInfo,
@@ -78,7 +83,7 @@ def test_public_key_url_trusted_and_revoked() -> None:
         wrong_url = f"http://127.0.0.1:{port}/wrong.pem"
 
         # 1. Default policy rejects http:// URLs unless allow_insecure_local=True
-        gw_strict = VerificationGateway(trusted_public_key_url=valid_url)
+        gw_strict = VerificationGateway(trusted_public_key_url=valid_url, allow_legacy_ed25519=allow_legacy)
         with pytest.raises(ValueError, match="https://"):
             gw_strict.verify(SAMPLE_PDF)
 
@@ -86,6 +91,7 @@ def test_public_key_url_trusted_and_revoked() -> None:
         gw_valid = VerificationGateway(
             trusted_public_key_url=valid_url,
             allow_insecure_local=True,
+            allow_legacy_ed25519=allow_legacy,
         )
         res_valid = gw_valid.verify(SAMPLE_PDF)
         assert res_valid.status == TrustDecision.TRUSTED
@@ -95,6 +101,7 @@ def test_public_key_url_trusted_and_revoked() -> None:
         gw_wrong = VerificationGateway(
             trusted_public_key_url=wrong_url,
             allow_insecure_local=True,
+            allow_legacy_ed25519=allow_legacy,
         )
         res_wrong = gw_wrong.verify(SAMPLE_PDF)
         assert res_wrong.status == TrustDecision.TRUST_REVOKED

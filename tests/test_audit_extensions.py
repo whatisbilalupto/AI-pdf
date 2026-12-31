@@ -92,7 +92,9 @@ def test_public_key_url_empty_pem_does_not_fallback_to_local_keys(monkeypatch: p
         pytest.skip("Primary smoke PDF not built")
 
     # Simulate CI environment where AI_TRUST_PUBLIC_KEY is exported globally
-    dev_pub = REPO_ROOT / "keys" / "ai-trust-public.pem"
+    dev_pub = REPO_ROOT / "keys" / "ai-trust-mldsa65-public.pem"
+    if not dev_pub.is_file():
+        dev_pub = REPO_ROOT / "keys" / "ai-trust-public.pem"
     if dev_pub.is_file():
         monkeypatch.setenv("AI_TRUST_PUBLIC_KEY", str(dev_pub))
 

@@ -11,10 +11,20 @@ from typing import Dict
 import pymupdf
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import (
+    MLDSA44PrivateKey,
+    MLDSA65PrivateKey,
+    MLDSA87PrivateKey,
+)
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, NameObject, NumberObject
 
-from gateway.verify_gateway import TrustDecision, VerificationGateway, rfc8785_canonicalize
+from gateway.verify_gateway import (
+    SIGNATURE_ALGORITHMS,
+    TrustDecision,
+    VerificationGateway,
+    rfc8785_canonicalize,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -41,8 +51,18 @@ OPTIONAL_CORPORA_PDFS = [
 ]
 
 ZERO_HEX_64 = "0" * 64
-SIG_PLACEHOLDER = b"__PDF_AI_TRUST_TEST_SIG_PLACEHOLDER_64_BYTES_VERSION_1_00000000!"
-assert len(SIG_PLACEHOLDER) == 64
+
+
+def _sig_placeholder(algorithm: str) -> bytes:
+    expected_len = SIGNATURE_ALGORITHMS[algorithm][0]
+    prefix = f"__PDF_AI_TRUST_{algorithm.replace('-', '_')}_TEST_SIG_PLACEHOLDER_V2_".encode("ascii")
+    return (prefix + b"0" * expected_len)[:expected_len]
+
+
+MLDSA65_SIG_PLACEHOLDER = _sig_placeholder("ML-DSA-65")
+ED25519_SIG_PLACEHOLDER = _sig_placeholder("Ed25519")
+assert len(MLDSA65_SIG_PLACEHOLDER) == 3309
+assert len(ED25519_SIG_PLACEHOLDER) == 64
 
 
 def _replace_af_files(src_pdf: Path, dst_pdf: Path, updates: Dict[str, bytes]) -> None:
@@ -89,19 +109,20 @@ def _sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _seal_pdf_with_ed25519(
+def _seal_pdf_with_key(
     pdf_path: Path,
     base_record: Dict[str, object],
     placeholder_record_bytes: bytes,
-    priv_key: Ed25519PrivateKey,
+    priv_key: object,
+    expected_sig_len: int,
 ) -> None:
-    """Finalize RFC 8785 JCS sealed_pdf_sha256 & Ed25519 signature in-place via xref-resolved spans."""
+    """Finalize RFC 8785 JCS sealed_pdf_sha256 & detached signature in-place via xref-resolved spans."""
     _, spans, raw_bytes = VerificationGateway.extract_associated_files(pdf_path)
     rec_span = spans["integrity-record.json"]
     sig_span = spans["integrity-record.sig"]
     rec_off, rec_end = rec_span
     sig_off, sig_end = sig_span
-    assert (sig_end - sig_off) == 64
+    assert (sig_end - sig_off) == expected_sig_len
     assert raw_bytes[rec_off:rec_end] == placeholder_record_bytes
 
     sealed_pdf_sha = VerificationGateway.compute_whole_pdf_sealed_hash(raw_bytes, rec_span, sig_span)
@@ -115,8 +136,8 @@ def _seal_pdf_with_ed25519(
     final_record_bytes = rfc8785_canonicalize(final_record).encode("utf-8")
     assert len(final_record_bytes) == (rec_end - rec_off)
 
-    sig_bytes = priv_key.sign(final_record_bytes)
-    assert len(sig_bytes) == 64
+    sig_bytes = priv_key.sign(final_record_bytes)  # type: ignore[attr-defined]
+    assert len(sig_bytes) == expected_sig_len
 
     raw = bytearray(raw_bytes)
     raw[rec_off:rec_end] = final_record_bytes
@@ -125,7 +146,7 @@ def _seal_pdf_with_ed25519(
 
 
 def test_happy_path_valid_pdfs() -> None:
-    """Scenario 1 (Happy Path): Verifies Ed25519, RFC 8785 JCS, whole-PDF byte seal, schema, & capabilities."""
+    """Scenario 1 (Happy Path): Verifies ML-DSA-65 (FIPS 204), RFC 8785 JCS, whole-PDF byte seal, schema, & capabilities."""
     assert PRIMARY_SMOKE_PDF.is_file(), f"Missing primary smoke-test PDF: {PRIMARY_SMOKE_PDF}"
     pdfs_to_check = [PRIMARY_SMOKE_PDF] + [p for p in OPTIONAL_CORPORA_PDFS if p.is_file()]
 
@@ -137,6 +158,7 @@ def test_happy_path_valid_pdfs() -> None:
         res = gw.verify(pdf_path)
         assert res.status == TrustDecision.TRUSTED, f"{pdf_path.name} failed: {res.reason}"
         assert res.integrity_record is not None
+        assert res.integrity_record.get("signature_algorithm") == "ML-DSA-65"
         assert res.integrity_record.get("sealing_mode") == "whole-pdf-byterange-v1"
         assert res.integrity_record.get("jcs_canonicalization") == "RFC-8785"
         assert res.canonical_markdown is not None
@@ -208,7 +230,7 @@ def test_challenge_3_unsupported_schema_version(tmp_path: Path) -> None:
     src_pdf = PRIMARY_SMOKE_PDF
     upgraded_pdf = tmp_path / "challenge3_schema_9_9_0.pdf"
 
-    priv_key = Ed25519PrivateKey.generate()
+    priv_key = MLDSA65PrivateKey.generate()
     pub_key = priv_key.public_key()
     pub_spki = pub_key.public_bytes(
         encoding=serialization.Encoding.DER,
@@ -227,6 +249,7 @@ def test_challenge_3_unsupported_schema_version(tmp_path: Path) -> None:
     mutated_manifest_bytes = rfc8785_canonicalize(manifest).encode("utf-8")
 
     record = json.loads(af["integrity-record.json"].decode("utf-8"))
+    record["signature_algorithm"] = "ML-DSA-65"
     record["manifest_sha256"] = _sha256_hex(mutated_manifest_bytes)
     record["key_id"] = key_id
     record["sealed_pdf_sha256"] = ZERO_HEX_64
@@ -239,10 +262,10 @@ def test_challenge_3_unsupported_schema_version(tmp_path: Path) -> None:
         {
             "negotiation-manifest.json": mutated_manifest_bytes,
             "integrity-record.json": placeholder_record_bytes,
-            "integrity-record.sig": SIG_PLACEHOLDER,
+            "integrity-record.sig": MLDSA65_SIG_PLACEHOLDER,
         },
     )
-    _seal_pdf_with_ed25519(upgraded_pdf, record, placeholder_record_bytes, priv_key)
+    _seal_pdf_with_key(upgraded_pdf, record, placeholder_record_bytes, priv_key, 3309)
 
     gw = VerificationGateway(trusted_public_key_pem=pub_pem)
     res = gw.verify(upgraded_pdf)
@@ -360,12 +383,12 @@ def test_challenge_6_decoy_byte_pattern_injection(tmp_path: Path) -> None:
     assert res.status == TrustDecision.REJECTED, f"Expected REJECTED, got {res.status} ({res.reason})"
     assert res.payload_for_llm is None
 
-    # Verify exact 64-byte signature length & zero-padding JCS guards
+    # Verify exact ML-DSA-65 signature length (3309 bytes) & zero-padding JCS guards
     bad_sig_pdf = tmp_path / "challenge6_bad_sig_len.pdf"
     _replace_af_files(src_pdf, bad_sig_pdf, {"integrity-record.sig": sig_bytes + b"\x00"})
     res_sig = gw.verify(bad_sig_pdf)
     assert res_sig.status == TrustDecision.REJECTED
-    assert "64" in res_sig.reason
+    assert "3309" in res_sig.reason and "3310" in res_sig.reason
 
     padded_jcs_pdf = tmp_path / "challenge6_padded_jcs.pdf"
     _replace_af_files(src_pdf, padded_jcs_pdf, {"integrity-record.json": rec_bytes + b" "})
@@ -509,4 +532,133 @@ def test_ablation_challenge_6_unsigned_vs_sealed(tmp_path: Path) -> None:
     assert sealed_res.status == TrustDecision.REJECTED
     assert "duplicate" in sealed_res.reason.lower()
     assert sealed_res.payload_for_llm is None
+
+
+# ---------------------------------------------------------------------------
+# Post-Quantum Cryptography (FIPS 204 ML-DSA) & NIST Dec 30, 2026 Policy Tests
+# ---------------------------------------------------------------------------
+
+
+def _build_signed_pdf_with_alg(
+    src_pdf: Path,
+    dst_pdf: Path,
+    algorithm: str,
+    priv_key: object,
+    claimed_alg: str | None = None,
+) -> tuple[str, str]:
+    """Clone src_pdf, re-sign with given key/algorithm, and return (pub_pem, key_id)."""
+    pub_key = priv_key.public_key()  # type: ignore[attr-defined]
+    pub_spki = pub_key.public_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    pub_pem = pub_key.public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode("utf-8")
+    key_id = _sha256_hex(pub_spki)
+    sig_len = SIGNATURE_ALGORITHMS[algorithm][0]
+    placeholder_sig = _sig_placeholder(algorithm)
+
+    af = _extract_af_bytes(src_pdf)
+    record = json.loads(af["integrity-record.json"].decode("utf-8"))
+    record["signature_algorithm"] = claimed_alg or algorithm
+    record["key_id"] = key_id
+    record["sealed_pdf_sha256"] = ZERO_HEX_64
+    record["whole_document_binding_sha256"] = ZERO_HEX_64
+    placeholder_record_bytes = rfc8785_canonicalize(record).encode("utf-8")
+
+    _replace_af_files(
+        src_pdf,
+        dst_pdf,
+        {
+            "integrity-record.json": placeholder_record_bytes,
+            "integrity-record.sig": placeholder_sig,
+        },
+    )
+    _seal_pdf_with_key(dst_pdf, record, placeholder_record_bytes, priv_key, sig_len)
+    return pub_pem, key_id
+
+
+def test_legacy_ed25519_rejected_by_default_and_allowed_with_flag(tmp_path: Path) -> None:
+    """NIST Dec 30, 2026 policy: legacy Ed25519 is TRUST_REVOKED by default, TRUSTED only with explicit opt-in."""
+    legacy_pdf = tmp_path / "legacy_ed25519.pdf"
+    pub_pem, _ = _build_signed_pdf_with_alg(
+        PRIMARY_SMOKE_PDF, legacy_pdf, "Ed25519", Ed25519PrivateKey.generate()
+    )
+
+    res_default = VerificationGateway(trusted_public_key_pem=pub_pem).verify(legacy_pdf)
+    assert res_default.status == TrustDecision.TRUST_REVOKED
+    assert "deprecated" in res_default.reason.lower() and "nist" in res_default.reason.lower()
+    assert res_default.payload_for_llm is None
+
+    res_opt_in = VerificationGateway(
+        trusted_public_key_pem=pub_pem, allow_legacy_ed25519=True
+    ).verify(legacy_pdf)
+    assert res_opt_in.status == TrustDecision.TRUSTED, res_opt_in.reason
+    assert res_opt_in.integrity_record is not None
+    assert res_opt_in.integrity_record["signature_algorithm"] == "Ed25519"
+    assert res_opt_in.payload_for_llm is not None
+
+
+def test_pqc_algorithm_length_confusion_rejected(tmp_path: Path) -> None:
+    """Fail-closed: claiming ML-DSA-44 (2420 B) with an ML-DSA-65 (3309 B) signature must be REJECTED."""
+    confused_pdf = tmp_path / "alg_length_confusion.pdf"
+    pub_pem, _ = _build_signed_pdf_with_alg(
+        PRIMARY_SMOKE_PDF,
+        confused_pdf,
+        algorithm="ML-DSA-65",
+        priv_key=MLDSA65PrivateKey.generate(),
+        claimed_alg="ML-DSA-44",
+    )
+    res = VerificationGateway(trusted_public_key_pem=pub_pem).verify(confused_pdf)
+    assert res.status == TrustDecision.REJECTED
+    assert "2420" in res.reason and "3309" in res.reason
+    assert res.payload_for_llm is None
+
+
+def test_pqc_key_type_mismatch_rejected(tmp_path: Path) -> None:
+    """Fail-closed: mismatched pinned key type vs claimed signature_algorithm must return TRUST_REVOKED."""
+    mismatched_pdf = tmp_path / "key_type_mismatch.pdf"
+    # Sign an ML-DSA-65-sized PDF with an ML-DSA-65 key, then replace trusted pin with an Ed25519 key
+    # that shares no key_id, AND verify same-length confusion via crafted key dict check.
+    pub_pem_65, key_id_65 = _build_signed_pdf_with_alg(
+        PRIMARY_SMOKE_PDF, mismatched_pdf, "ML-DSA-65", MLDSA65PrivateKey.generate()
+    )
+    ed_pub = Ed25519PrivateKey.generate().public_key()
+    gw = VerificationGateway(trusted_public_key_pem=pub_pem_65, allow_legacy_ed25519=True)
+    # Inject wrong key class under the same key_id to test Stage 3 isinstance guard directly
+    gw._load_trusted_public_keys = lambda: {key_id_65: ed_pub}  # type: ignore[method-assign]
+    res = gw.verify(mismatched_pdf)
+    assert res.status == TrustDecision.TRUST_REVOKED
+    assert "does not match signature_algorithm" in res.reason
+    assert res.payload_for_llm is None
+
+
+def test_pqc_mldsa44_and_mldsa87_roundtrip_and_bitflip(tmp_path: Path) -> None:
+    """Verify crypto-agility across ML-DSA-44 (2420 B) and ML-DSA-87 (4627 B), plus 1-bit tamper detection."""
+    for alg, key_cls, expected_len in (
+        ("ML-DSA-44", MLDSA44PrivateKey, 2420),
+        ("ML-DSA-87", MLDSA87PrivateKey, 4627),
+    ):
+        pdf_path = tmp_path / f"valid_{alg.lower()}.pdf"
+        pub_pem, _ = _build_signed_pdf_with_alg(PRIMARY_SMOKE_PDF, pdf_path, alg, key_cls.generate())
+        gw = VerificationGateway(trusted_public_key_pem=pub_pem)
+        res = gw.verify(pdf_path)
+        assert res.status == TrustDecision.TRUSTED, f"{alg} failed: {res.reason}"
+        assert res.integrity_record is not None
+        assert res.integrity_record["signature_algorithm"] == alg
+
+        # Flip 1 bit inside the raw signature stream -> TRUST_REVOKED
+        _, spans, raw_bytes = VerificationGateway.extract_associated_files(pdf_path)
+        sig_off, sig_end = spans["integrity-record.sig"]
+        assert (sig_end - sig_off) == expected_len
+        tampered = bytearray(raw_bytes)
+        tampered[sig_off + expected_len // 2] ^= 0x01
+        bad_pdf = tmp_path / f"bitflip_{alg.lower()}.pdf"
+        bad_pdf.write_bytes(bytes(tampered))
+        res_bad = gw.verify(bad_pdf)
+        assert res_bad.status == TrustDecision.TRUST_REVOKED
+        assert res_bad.payload_for_llm is None
+
 

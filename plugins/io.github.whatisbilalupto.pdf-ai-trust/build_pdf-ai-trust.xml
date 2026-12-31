@@ -61,6 +61,8 @@
       <arg file="${ai.trust.keys.dir}"/>
       <arg value="--private-key" if:set="ai.trust.private.key"/>
       <arg value="${ai.trust.private.key}" if:set="ai.trust.private.key"/>
+      <arg value="--signature-algorithm" if:set="ai.trust.signature.algorithm"/>
+      <arg value="${ai.trust.signature.algorithm}" if:set="ai.trust.signature.algorithm"/>
       <arg value="--issuer-url" if:set="ai.trust.issuer.url"/>
       <arg value="${ai.trust.issuer.url}" if:set="ai.trust.issuer.url"/>
     </java>

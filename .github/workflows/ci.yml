@@ -85,7 +85,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pypdf pdfplumber pymupdf pymupdf4llm rapidfuzz tiktoken requests cryptography pytest
+          pip install pypdf pdfplumber pymupdf pymupdf4llm rapidfuzz tiktoken requests "cryptography>=46.0.0" pytest
 
       - name: Download packaged plugin artifact
         uses: actions/download-artifact@v4
@@ -102,7 +102,7 @@ jobs:
           chmod +x .tools/dita-ot/bin/dita
           .tools/dita-ot/bin/dita install dist/io.github.whatisbilalupto.pdf-ai-trust-1.0.0.zip --force
 
-      - name: Provision Ed25519 signing keypair (secret or ephemeral)
+      - name: Provision ML-DSA-65 (FIPS 204) signing keypair (secret or ephemeral)
         env:
           SECRET_PRIV_KEY: ${{ secrets.AI_TRUST_PRIVATE_KEY }}
         run: |
@@ -112,6 +112,7 @@ jobs:
           from pathlib import Path
           from cryptography.hazmat.primitives import serialization
           from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 
           secret = os.environ.get("SECRET_PRIV_KEY", "").strip()
           priv_path = Path("keys/ci-private.pem")
@@ -123,11 +124,11 @@ jobs:
               else:
                   der = base64.b64decode(secret)
                   if len(der) == 32:
-                      priv = Ed25519PrivateKey.from_private_bytes(der)
+                      priv = MLDSA65PrivateKey.from_seed_bytes(der)
                   else:
                       priv = serialization.load_der_private_key(der, password=None)
           else:
-              priv = Ed25519PrivateKey.generate()
+              priv = MLDSA65PrivateKey.generate()
 
           priv_pem = priv.private_bytes(
               encoding=serialization.Encoding.PEM,
@@ -140,7 +141,8 @@ jobs:
           )
           priv_path.write_bytes(priv_pem)
           pub_path.write_bytes(pub_pem)
-          print("Provisioned CI Ed25519 keypair (secret_configured=" + str(bool(secret)) + ")")
+          alg_label = "Ed25519 (legacy secret)" if isinstance(priv, Ed25519PrivateKey) else type(priv).__name__
+          print(f"Provisioned CI signing keypair: {alg_label} (secret_configured={bool(secret)})")
           EOF
           echo "AI_TRUST_PRIVATE_KEY=$PWD/keys/ci-private.pem" >> "$GITHUB_ENV"
           echo "AI_TRUST_PUBLIC_KEY=$PWD/keys/ci-public.pem" >> "$GITHUB_ENV"

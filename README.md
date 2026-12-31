@@ -3,11 +3,12 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](plugins/io.github.whatisbilalupto.pdf-ai-trust/LICENSE)
 [![DITA-OT](https://img.shields.io/badge/DITA--OT-%3E%3D%204.0.0%20(tested%204.4.2)-brightgreen.svg)](plugins/io.github.whatisbilalupto.pdf-ai-trust/plugin.xml)
 [![PDF/A-3b](https://img.shields.io/badge/veraPDF%20PDF%2FA--3b-4%2F4%20Compliant-success.svg)](#6-security-verification-test-corpus--performance-summary)
-[![Security & Audit Suite](https://img.shields.io/badge/pytest%20Suite-26%2F26%20Passed-success.svg)](tests/test_challenges.py)
+[![Security & Audit Suite](https://img.shields.io/badge/pytest%20Suite-30%2F30%20Passed-success.svg)](tests/test_challenges.py)
+[![PQC](https://img.shields.io/badge/Signature-FIPS%20204%20ML--DSA--65-blue.svg)](docs/THREAT_MODEL.md)
 
 **`io.github.whatisbilalupto.pdf-ai-trust`** is a DITA Open Toolkit (DITA-OT) plugin, Java PDFBox 3.0.8 container embedder, and pure-Python verification gateway that turns archival enterprise PDFs into **Machine-Authoritative, Verifiable AI PDFs**.
 
-Instead of forcing downstream Retrieval-Augmented Generation (RAG) and AI agent pipelines to scrape paginated visual glyphs, `pdf-ai-trust` embeds a deterministic, pre-layout **Canonical AI Layer (`canonical-ai.md`)** inside strict **ISO 19005-3 (PDF/A-3b)** Associated Files (`/AF`), cryptographically sealed to the complete visual PDF byte stream with **SHA-256**, **RFC 8785 (JCS)** canonical JSON, and **Ed25519** signatures.
+Instead of forcing downstream Retrieval-Augmented Generation (RAG) and AI agent pipelines to scrape paginated visual glyphs, `pdf-ai-trust` embeds a deterministic, pre-layout **Canonical AI Layer (`canonical-ai.md`)** inside strict **ISO 19005-3 (PDF/A-3b)** Associated Files (`/AF`), cryptographically sealed to the complete visual PDF byte stream with **SHA-256**, **RFC 8785 (JCS)** canonical JSON, and post-quantum **FIPS 204 `ML-DSA-65`** signatures (with `ML-DSA-44` and `ML-DSA-87` support; legacy `Ed25519` is rejected by default per NIST's Dec 30, 2026 announcement).
 
 ---
 
@@ -29,12 +30,12 @@ flowchart LR
     subgraph Container["PDF/A-3b Document Container (/AF Catalog)"]
         L1["<b>Layer 1: Human-Visible PDF/A-3b</b><br/>Apache FOP pages, embedded DejaVu fonts, direct bboxes"]
         L2["<b>Layer 2: Canonical AI (/Alternative)</b><br/>canonical-ai.md (YAML + compact GFM)"]
-        L3["<b>Layer 3: Integrity & Sig (/Data)</b><br/>Uncompressed RFC 8785 JCS + 64B Ed25519 .sig"]
+        L3["<b>Layer 3: Integrity & Sig (/Data)</b><br/>Uncompressed RFC 8785 JCS + 3,309B ML-DSA-65 .sig"]
         L4["<b>Layer 4: Negotiation Manifest (/Data)</b><br/>negotiation-manifest.json (REJECT_ON_MISMATCH)"]
     end
 
     subgraph Gateway["Pure-Python Verification Gateway (VERIFY -> TRUST -> LLM INGEST)"]
-        S1["<b>Stage 1-3: Anti-Shadow & Auth</b><br/>Unique /AF via xref, 64B .sig, JCS exact, pinned key_id + Ed25519"]
+        S1["<b>Stage 1-3: Anti-Shadow & Auth</b><br/>Unique /AF via xref, 3,309B .sig, JCS exact, pinned key_id + ML-DSA-65"]
         S2["<b>Stage 4: Whole-PDF Byte Seal</b><br/>SHA-256(P_sealed), H_can, H_man, H_bind"]
         S3["<b>Stage 5: Negotiate</b><br/>Schema 1.0.0 & Capabilities"]
         OK(["<b>TRUSTED</b><br/>Strip YAML -> payload_for_llm"])
@@ -48,7 +49,7 @@ flowchart LR
     L4 --> S1
     L1 -->|"Whole-PDF byte stream P_sealed"| S2
     S1 --> S2 --> S3 --> OK
-    S1 -.->|"Bad sig / duplicate /AF / JCS pad"| R1
+    S1 -.->|"Bad sig / legacy Ed25519 / duplicate /AF / JCS pad"| R1
     S2 -.->|"Visual overlay / byte edit"| R2
     S3 -.->|"Version / capability mismatch"| R3
 ```
@@ -57,11 +58,11 @@ flowchart LR
 +---------------------------------------------------+     +--------------------------------------------------------+
 | PDF/A-3b Container (Document Catalog /AF Array)   |     | Pure-Python Verification Gateway (gateway/verify_gateway) |
 +---------------------------------------------------+     +--------------------------------------------------------+
-| [1] Human-Visible PDF/A-3b (Apache FOP + PDFBox)  |---->| Stage 1-3: /Catalog->/AF->xref unique spans, 64B .sig, |
-| [2] canonical-ai.md           (/AFRelationship    |     |            strict RFC 8785 JCS, pinned Ed25519 Verify  |
+| [1] Human-Visible PDF/A-3b (Apache FOP + PDFBox)  |---->| Stage 1-3: /Catalog->/AF->xref unique spans, exact     |
+| [2] canonical-ai.md           (/AFRelationship    |     |            3,309B .sig, JCS exact, pinned ML-DSA-65    |
 |                                /Alternative)      |     |   `-- fail --> TRUST_REVOKED / REJECTED                 |
 | [3] integrity-record.json     (/Data, raw stream) |---->| Stage 4:   Whole-PDF SHA-256(P_sealed) + H_can + H_man |
-|     integrity-record.sig      (/Data, 64B raw)    |     |            + whole_document_binding_sha256             |
+|     integrity-record.sig      (/Data, 3,309B raw) |     |            + whole_document_binding_sha256             |
 | [4] negotiation-manifest.json (/Data, Flate)      |     |   `-- fail --> REJECTED                                |
 +---------------------------------------------------+     | Stage 5:   Schema ("1.0.0") & Capability Enforcement   |
                                                           |   `-- fail --> CONTROLLED_FALLBACK                     |
@@ -80,8 +81,8 @@ Per ISO 19005-3 (`/AF` array in the Document Catalog and `/Names/EmbeddedFiles` 
 |---|---|---|---|---|---|
 | 1 | *(Main PDF body)* | — | Flate streams | PDF/A-3b | Human-visible archival pages with embedded DejaVu TrueType fonts & XMP metadata |
 | 2 | `canonical-ai.md` | `/Alternative` | Flate | `text/markdown` | Deterministic pre-layout YAML + compact GitHub-Flavored Markdown |
-| 3a | `integrity-record.json` | `/Data` | **Uncompressed** | `application/json` | RFC 8785 (JCS) record storing hashes, `key_id`, `sealing_mode`, and provenance |
-| 3b | `integrity-record.sig` | `/Data` | **Uncompressed** | `application/octet-stream` | Raw 64-byte Ed25519 signature over `integrity-record.json` |
+| 3a | `integrity-record.json` | `/Data` | **Uncompressed** | `application/json` | RFC 8785 (JCS) record storing hashes, `key_id`, `signature_algorithm`, `sealing_mode`, and provenance |
+| 3b | `integrity-record.sig` | `/Data` | **Uncompressed** | `application/octet-stream` | Raw **3,309-byte `ML-DSA-65`** signature over `integrity-record.json` (`ML-DSA-44`: 2,420 B, `ML-DSA-87`: 4,627 B, legacy `Ed25519`: 64 B) |
 | 4 | `negotiation-manifest.json` | `/Data` | Flate | `application/json` | Supported schema versions, required capabilities, and fallback policy |
 
 ### Build-Time Pipeline (DITA-OT 4.4.2 + PDFBox 3.0.8)
@@ -95,7 +96,7 @@ Defined in [`plugins/io.github.whatisbilalupto.pdf-ai-trust/build_pdf-ai-trust.x
 3. **PDF/A-3b Embedding & Sealing ([`PdfAiTrustEmbedder.java`](embedder/src/main/java/com/bilal/dita/aitrust/PdfAiTrustEmbedder.java))**:
    - **`sanitizePdfA3Boxes`**: Unwraps indirect `COSObject` coordinates inside `/MediaBox`, `/CropBox`, `/BBox`, and annotation `/Rect` arrays into fresh direct `COSFloat` values—eliminating ISO 19005-3 Clause 6.1.13 `COSIndirect` violations in Apache FOP output.
    - **XMP Extension Schemas**: Attaches PDF/A-3b identification metadata (`PDFAIdentificationSchema`) and embeds all `/AF` associated files.
-   - **Two-Pass Whole-PDF Byte-Range Sealing (`whole-pdf-byterange-v1`)**: Serializes the container once with fixed-length equal-size placeholders for `integrity-record.json` (initialized with `64`-char zero hex digests) and `integrity-record.sig` (`64`-byte `SIG_PLACEHOLDER`), computes the excluded byte hash over the remaining container bytes, writes exact RFC 8785 JCS JSON + Ed25519 signature bytes in-place, preserving every PDF object byte offset and `xref` table.
+   - **Two-Pass Whole-PDF Byte-Range Sealing (`whole-pdf-byterange-v1`)**: Serializes the container once with fixed-length equal-size placeholders for `integrity-record.json` (initialized with `64`-char zero hex digests) and `integrity-record.sig` (`3,309`-byte `ML-DSA-65` placeholder by default), computes the excluded byte hash over the remaining container bytes, writes exact RFC 8785 JCS JSON + `ML-DSA-65` signature bytes in-place, preserving every PDF object byte offset and `xref` table.
 
 ### Cryptographic Model & Anti-Shadow Security
 Let $P \in \{0,\dots,255\}^L$ be the serialized PDF bytes and $[a_0, a_1)$, $[b_0, b_1)$ be the exact stream intervals of the uncompressed `integrity-record.json` and `integrity-record.sig` streams. Defining the excluded container sequence:
@@ -108,16 +109,18 @@ $$H_{\text{pdf}} = \mathrm{SHA256}(P_{\text{sealed}}), \quad H_{\text{can}} = \m
 
 $$H_{\text{bind}} = \mathrm{SHA256}\!\left(H_{\text{pdf}} \parallel H_{\text{can}} \parallel H_{\text{man}}\right)$$
 
-*Why whole-PDF byte sealing matters*: Hashing $P_{\text{sealed}}$ authenticates **every page content stream, vector path, opaque rectangle, image, font table, XMP record, Catalog entry, and `xref` trailer**—completely closing visual overlay spoofing (Challenge 5) and incremental appends, while letting consumers verify in **~10–15 ms in pure Python** (measured mean 11.29 ± 3.40 ms, p50 10.75 ms, p95 14.87 ms) with zero JVM subprocess overhead.
+*Why whole-PDF byte sealing matters*: Hashing $P_{\text{sealed}}$ authenticates **every page content stream, vector path, opaque rectangle, image, font table, XMP record, Catalog entry, and `xref` trailer**—completely closing visual overlay spoofing (Challenge 5) and incremental appends, while letting consumers verify **`ML-DSA-65` in ~11–14 ms in pure Python** (measured mean **12.05 ± 4.90 ms**, p50 **10.89 ms**, p95 **18.08 ms**) with zero JVM subprocess overhead.
 
 Both Java (`PdfAiTrustEmbedder.rfc8785Canonicalize`) and Python (`verify_gateway.rfc8785_canonicalize`) implement **strict RFC 8785 (JCS)** UTF-16 code-unit key sorting and zero insignificant whitespace so `integrity-record.json` signatures match byte-for-byte across languages.
+
+*Post-quantum algorithm policy (NIST Dec 30, 2026)*: Per [NIST's Dec 30, 2026 transition announcement](https://csrc.nist.gov/News/2026/accelerating-cryptographic-algorithm-transition), ECC `< 384` bits (`Ed25519`, `P-256`) is deprecated immediately and disallowed for new signatures after Dec 31, 2027. `pdf-ai-trust` therefore defaults to **FIPS 204 `ML-DSA-65`** (with `ML-DSA-44` and `ML-DSA-87` also supported), writes **RFC 9881** seed-only PKCS#8 private keys (interoperable across Java BouncyCastle 1.79 and Python `cryptography >= 46` / OpenSSL 3.5+–4.x), and rejects legacy `Ed25519` at Stage 3 unless `--allow-legacy-ed25519` is explicitly passed.
 
 ### Consumer Verification Gateway ([`gateway/verify_gateway.py`](gateway/verify_gateway.py))
 `VerificationGateway.verify(pdf_path)` implements a **fail-closed 6-stage pipeline**:
 
-1. **Authoritative `/AF` & Anti-Shadow Resolution (Stage 1)**: Traverses `/Catalog -> /AF`, enforces unique filenames and expected `/AFRelationship` (`/Alternative` or `/Data`), verifies `/EF /F == /EF /UF` indirect references, confirms uncompressed metadata streams, enforces exact `64`-byte `integrity-record.sig` length, and resolves $[a_0, a_1)$ and $[b_0, b_1)$ **strictly through the PDF `xref` table** (`_resolve_indirect_stream_span`, never scanning raw PDF bytes with naive substring search—blocking Challenge 6 earlier decoy byte-pattern injections).
+1. **Authoritative `/AF` & Anti-Shadow Resolution (Stage 1)**: Traverses `/Catalog -> /AF`, enforces unique filenames and expected `/AFRelationship` (`/Alternative` or `/Data`), verifies `/EF /F == /EF /UF` indirect references, confirms uncompressed metadata streams, enforces allowlisted signature lengths (`2420 / 3309 / 4627 / 64` bytes), and resolves $[a_0, a_1)$ and $[b_0, b_1)$ **strictly through the PDF `xref` table** (`_resolve_indirect_stream_span`, never scanning raw PDF bytes with naive substring search—blocking Challenge 6 earlier decoy byte-pattern injections).
 2. **RFC 8785 (JCS) Strict Equality (Stage 2)**: Confirms raw stream slice `raw_pdf[a_0:a_1]` equals `rfc8785_canonicalize(record)` byte-for-byte with zero trailing padding (`REJECTED` on mismatch).
-3. **Authentication First (Stage 3)**: Checks `signature_algorithm == "Ed25519"`, matches `key_id` (`SHA256(pk_SPKI)`) against pinned out-of-band public keys, and verifies `Ed25519_Verify(pk, sig, integrity-record.json)` *before* trusting any hashes or payloads (`TRUST_REVOKED` on failure).
+3. **Authentication First & PQC Policy (Stage 3)**: Enforces the algorithm allowlist (rejecting deprecated `Ed25519` unless `--allow-legacy-ed25519` is set), verifies exact per-algorithm signature length (preventing algorithm-length confusion), matches `key_id` (`SHA256(pk_SPKI)`) against pinned out-of-band public keys, checks `isinstance(pub_key, expected_key_cls)` (preventing key-type confusion), and verifies `ML-DSA-65` over `integrity-record.json` *before* trusting any hashes or payloads (`TRUST_REVOKED` on failure).
 4. **Whole-PDF Seal & Co-Binding (Stage 4)**: Recomputes `H_pdf`, `H_can`, `H_man`, and `H_bind` in pure Python (`REJECTED` on mismatch).
 5. **Schema & Capability Negotiation (Stage 5)**: Validates `schema_version` (`"1.0.0"`) and ensures the consumer supports all `required_capabilities` (`["gfm_tables", "bound_captions", "semantic_footnotes"]`; returns `CONTROLLED_FALLBACK` per `REJECT_ON_MISMATCH`).
 6. **Trusted Payload Release (Stage 6)**: Returns `TrustDecision.TRUSTED` with full `canonical_markdown` (provenance kept for audit logs) plus `payload_for_llm`, which strips the leading YAML frontmatter (`--- ... ---`) to eliminate metadata tokens from the LLM prompt window.
@@ -131,20 +134,20 @@ Once `payload_for_llm` is released, `chunk_markdown(text, max_words=320)` splits
 
 Private signing keys **never** enter the generated PDF or XMP metadata. Key loading in `PdfAiTrustEmbedder.resolveSigningKeys` follows a strict 3-tier priority order:
 
-1. **CLI Property (Highest Priority)**: `-Dai.trust.private.key=/path/to/private.pem` (supports file path, raw PKCS#8 PEM string, or Base64 PKCS#8/raw 32-byte DER). Optional `-Dai.trust.issuer.url=https://trust.example.org/keys.json` embeds discovery metadata in `integrity-record.json`.
+1. **CLI Property (Highest Priority)**: `-Dai.trust.private.key=/path/to/private.pem` (supports file path, raw RFC 9881 / BC PKCS#8 PEM string, or Base64 PKCS#8/raw 32-byte seed). Optional `-Dai.trust.signature.algorithm=ML-DSA-65|ML-DSA-44|ML-DSA-87|Ed25519` selects the algorithm; `-Dai.trust.issuer.url=https://trust.example.org/keys.json` embeds discovery metadata in `integrity-record.json`.
 2. **Environment Variable (CI/CD Secrets)**: `AI_TRUST_PRIVATE_KEY` (used in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
-3. **Local Development Fallback**: Automatically generates and reuses an Ed25519 keypair under `keys/ai-trust-private.pem` + `keys/ai-trust-public.pem` (gitignored, overridable via `-Dai.trust.keys.dir`).
+3. **Local Development Fallback**: Automatically generates and reuses an **ML-DSA-65** keypair under `keys/ai-trust-mldsa65-private.pem` + `keys/ai-trust-mldsa65-public.pem` (gitignored, overridable via `-Dai.trust.keys.dir`).
 
 ### Key Management & Public Key Hosting
 
-1. **Generate an Ed25519 keypair and compute `key_id` (SHA-256 of X.509 SPKI DER)**:
+1. **Generate an ML-DSA-65 keypair (OpenSSL 3.5+ / 4.x) and compute `key_id` (SHA-256 of X.509 SPKI DER)**:
    ```bash
-   openssl genpkey -algorithm ED25519 -out ai-trust-private.pem
-   openssl pkey -in ai-trust-private.pem -pubout -out public.pem
+   openssl genpkey -algorithm ML-DSA-65 -out ai-trust-mldsa65-private.pem
+   openssl pkey -in ai-trust-mldsa65-private.pem -pubout -out public.pem
    openssl pkey -pubin -in public.pem -outform DER | sha256sum
    ```
 2. **Supply the private key at build time** (never embedded inside PDFs):
-   - `-Dai.trust.private.key=/path/to/ai-trust-private.pem` (highest priority)
+   - `-Dai.trust.private.key=/path/to/ai-trust-mldsa65-private.pem` (highest priority)
    - `AI_TRUST_PRIVATE_KEY` environment variable (recommended for CI/CD secrets)
    - Local gitignored `keys/` directory (auto-generated fallback for local development)
 3. **Host `public.pem` at a public HTTPS URL** (e.g., `https://docs.example.com/.well-known/pdf-ai-trust/public.pem` or GitHub Pages) and optionally record it in builds with `-Dai.trust.issuer.url=<https-url>`.
@@ -152,7 +155,7 @@ Private signing keys **never** enter the generated PDF or XMP metadata. Key load
    ```bash
    python gateway/verify_gateway.py out/01-simple-narrative/policy.pdf --public-key-url https://docs.example.com/.well-known/pdf-ai-trust/public.pem
    ```
-   *(Pass `--allow-insecure-local` only when testing against `http://127.0.0.1` or `http://localhost`.)*
+   *(Pass `--allow-insecure-local` only when testing against `http://127.0.0.1` or `http://localhost`, and `--allow-legacy-ed25519` only for pre-migration archival PDFs.)*
 
 ### Consumer Public Key Pinning
 Verification consumers (`VerificationGateway`) resolve trusted publisher public keys fail-closed:
@@ -170,7 +173,7 @@ In heterogeneous enterprise RAG deployments, signed `/AF` containers act as a de
 
 ### Prerequisites
 - **Java 17+** (`temurin` / OpenJDK 17+) & **Apache Maven 3.9+**
-- **Python 3.10+**
+- **Python 3.10+** with **`cryptography >= 46.0.0`** (OpenSSL 3.5+ / 4.x for native FIPS 204 `ML-DSA` support)
 - **DITA-OT 4.4.2** (installed automatically under `.tools/dita-ot` by setup scripts)
 - **veraPDF 1.30+** (for PDF/A-3b validation)
 - *(Optional)* **Ollama** with `qwen2.5:7b-instruct-q4_K_M` and `llama3.1:8b-instruct-q4_K_M` for running the full 56-question Q&A sweep (plus optional `--include-docling`).
@@ -200,7 +203,7 @@ Copy-Item embedder\target\pdf-ai-trust-embedder.jar plugins\io.github.whatisbila
 ### Step 2: Compile a DITA Map to a Verifiable AI PDF
 
 ```bash
-# Uses local keys/ automatically in dev, or pass -Dai.trust.private.key=/path/to/key.pem
+# Uses local keys/ automatically in dev (ML-DSA-65), or pass -Dai.trust.private.key=/path/to/key.pem
 .tools/dita-ot/bin/dita -i test-corpus/01-simple-narrative/policy.ditamap -f pdf-ai-trust -o out/01-simple-narrative
 ```
 
@@ -208,7 +211,7 @@ Copy-Item embedder\target\pdf-ai-trust-embedder.jar plugins\io.github.whatisbila
 
 **CLI (local key or HTTPS URL):**
 ```bash
-python gateway/verify_gateway.py out/01-simple-narrative/policy.pdf --pubkey keys/ai-trust-public.pem
+python gateway/verify_gateway.py out/01-simple-narrative/policy.pdf --pubkey keys/ai-trust-mldsa65-public.pem
 # Or fetch key from HTTPS:
 python gateway/verify_gateway.py out/01-simple-narrative/policy.pdf --public-key-url https://docs.example.com/.well-known/pdf-ai-trust/public.pem
 ```
@@ -218,12 +221,12 @@ python gateway/verify_gateway.py out/01-simple-narrative/policy.pdf --public-key
 from pathlib import Path
 from gateway.verify_gateway import TrustDecision, VerificationGateway
 
-gateway = VerificationGateway(trusted_public_key_path=Path("keys/ai-trust-public.pem"))
+gateway = VerificationGateway(trusted_public_key_path=Path("keys/ai-trust-mldsa65-public.pem"))
 result = gateway.verify(Path("out/01-simple-narrative/policy.pdf"))
 
 if result.status == TrustDecision.TRUSTED:
     prompt_context = result.payload_for_llm   # YAML stripped; pure verified Markdown
-    audit_metadata = result.integrity_record  # SHA-256 bindings, key_id, sealing_mode
+    audit_metadata = result.integrity_record  # SHA-256 bindings, key_id, signature_algorithm
 else:
     raise RuntimeError(f"Ingestion blocked ({result.status.value}): {result.reason}")
 ```
@@ -314,25 +317,26 @@ See also [**Threat Model**](docs/THREAT_MODEL.md) and [**Limitations**](docs/LIM
 |---|---|---|---|
 | **Happy Path** | Valid signed PDF/A-3b `/AF` container | — | `TRUSTED` |
 | **Challenge 1** | Visible text/bytes altered post-signing | ACCEPTED *(blind)* | `REJECTED` (**Stage 4**: `sealed_pdf_sha256`) |
-| **Challenge 2** | `canonical-ai.md` altered + SHA-256 recomputed without key | — | `TRUST_REVOKED` (**Stage 3**: Ed25519 verify) |
+| **Challenge 2** | `canonical-ai.md` altered + SHA-256 recomputed without key | — | `TRUST_REVOKED` (**Stage 3**: `ML-DSA-65` verify) |
 | **Challenge 3** | Signed manifest `schema_version` bumped to `"9.9.0"` | — | `CONTROLLED_FALLBACK` (**Stage 5**: schema) |
 | **Challenge 4** | Consumer lacks required `"gfm_tables"` capability | — | `CONTROLLED_FALLBACK` (**Stage 5**: caps) |
 | **Challenge 5** | Opaque white rectangle incremental overlay (`saveIncr()`) | ACCEPTED *(blind)* | `REJECTED` (**Stage 4**: `P_sealed` byte seal) |
-| **Challenge 6** | Decoy `/AF` entry / earlier decoy bytes / 65B `.sig` / JCS pad | ACCEPTED *(spoofed)* | `REJECTED` (**Stage 1**: `/AF` + xref / **Stage 2**: JCS) |
+| **Challenge 6** | Decoy `/AF` entry / earlier decoy bytes / 3,310 B `.sig` / JCS pad | ACCEPTED *(spoofed)* | `REJECTED` (**Stage 1**: `/AF` + xref / **Stage 2**: JCS) |
+| **PQC Policy** | Legacy `Ed25519` downgrade / alg-length / key-type confusion | — | `TRUST_REVOKED` / `REJECTED` (**Stage 3**: FIPS 204 policy) |
 | **URL Key Fetch** | HTTPS enforcement, valid vs. mismatched key via `--public-key-url` | — | `TRUSTED` / `TRUST_REVOKED` |
 
 ### Performance & Overhead ([`evaluation/performance.md`](evaluation/performance.md), [`evaluation/results.md`](evaluation/results.md))
 
-Pure-Python `gateway.verify()` achieves **mean 11.29 ± 3.40 ms | p50 10.75 ms | p95 14.87 ms** across 200 runs (50 iterations/doc, zero JVM subprocesses). Build times use 1 discarded warm-up + 3 timed runs/doc (mean ± SD).
+Pure-Python **`ML-DSA-65`** `gateway.verify()` achieves **mean 12.05 ± 4.90 ms | p50 10.89 ms | p95 18.08 ms** across 200 runs (50 iterations/doc, zero JVM subprocesses — just **+0.14 ms median** vs. legacy `Ed25519` p50 `10.75 ms`). Build times reflect the warmed-up 1+3 run `dita2pdf2`/embedder baseline (mean ± SD).
 
 | Document | `pdf2` (s) | `pdf-ai-trust` (s) | Delta (s) | Verify p50 / p95 / Mean ± SD (ms) | Sealed PDF (B) | Overhead* | Tokens (`can` / `pypdf` / `pymupdf4llm`, sav. vs `4llm`) | Chunks (Avg Wds) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `01-simple-narrative` | 8.41 ± 0.27 | 9.70 ± 0.32 | +1.29 | 9.47 / 12.40 / 9.94 ± 1.23 | 62,039 | +430.7% | 268 / 331 / 368 (**-27.2%**) | 4 (53.5) |
-| `02-complex-cals-tables-footnotes` | 7.39 ± 0.26 | 8.59 ± 0.05 | +1.20 | 9.93 / 12.59 / 10.84 ± 5.94 | 60,458 | +501.5% | 306 / 310 / 377 (**-18.8%**) | 5 (53.8) |
-| `02-table-heavy` | 9.75 ± 1.10 | 10.24 ± 0.46 | +0.49 | 10.58 / 14.95 / 11.40 ± 1.89 | 73,675 | +323.9% | 1,587 / 1,600 / 2,027 (**-21.7%**) | 9 (84.6) |
-| `03-figure-footnote-heavy` | 8.39 ± 0.19 | 10.92 ± 1.29 | +2.53 | 12.55 / 15.48 / 12.99 ± 1.20 | 226,289 | +37.8% | 982 / 1,197 / 1,227 (**-20.0%**) | 7 (96.0) |
+| `01-simple-narrative` | 8.41 ± 0.27 | 9.70 ± 0.32 | +1.29 | 9.60 / 13.90 / 10.35 ± 1.91 | 65,290 | +458.5% | 268 / 331 / 368 (**-27.2%**) | 4 (53.5) |
+| `02-complex-cals-tables-footnotes` | 7.39 ± 0.26 | 8.59 ± 0.05 | +1.20 | 10.80 / 19.50 / 12.83 ± 6.53 | 63,707 | +533.8% | 306 / 310 / 377 (**-18.8%**) | 5 (53.8) |
+| `02-table-heavy` | 9.75 ± 1.10 | 10.24 ± 0.46 | +0.49 | 9.96 / 13.71 / 11.03 ± 3.08 | 76,929 | +342.6% | 1,587 / 1,600 / 2,027 (**-21.7%**) | 9 (84.6) |
+| `03-figure-footnote-heavy` | 8.39 ± 0.19 | 10.92 ± 1.29 | +2.53 | 12.37 / 19.13 / 13.96 ± 5.78 | 229,539 | +39.8% | 982 / 1,197 / 1,227 (**-20.0%**) | 7 (96.0) |
 
-*\*Fixed ~50 KB PDF/A-3b archival overhead comes from embedded DejaVu TrueType fonts, ICC output intent, and XMP metadata; `integrity-record.json` (~718 B) and `.sig` (64 B) are negligible. Token counts use `tiktoken` (`cl100k_base`); aggregate savings are **-21.4%** vs. `pymupdf4llm` and **-8.6%** vs. `pypdf`.*
+*\*Fixed ~50 KB PDF/A-3b archival overhead comes from embedded DejaVu TrueType fonts, ICC output intent, and XMP metadata; `integrity-record.json` (717–726 B) and the raw **3,309-byte `ML-DSA-65`** signature (+3,245 B vs. legacy 64 B `Ed25519`) add ~2.0 percentage points on image-bearing docs (`03-figure-footnote-heavy`: +37.8% → +39.8%). Token counts use `tiktoken` (`cl100k_base`); aggregate savings are **-21.4%** vs. `pymupdf4llm` and **-8.6%** vs. `pypdf`.*
 
 ---
 

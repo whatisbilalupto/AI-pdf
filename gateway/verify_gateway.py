@@ -1,8 +1,11 @@
 """Verification Gateway implementing VERIFY -> TRUST -> LLM INGEST for PDF/A-3 /AF documents.
 
-Security features (v2 hardening):
+Security features (v2.1 PQC hardening):
+  - Defaults to post-quantum FIPS 204 ML-DSA-65 (also supports ML-DSA-44, ML-DSA-87)
+  - Treats Ed25519 as deprecated legacy verify-only per NIST Dec 30, 2026 PQC transition
+    timelines (rejected by default unless --allow-legacy-ed25519 is passed)
   - Enforces strict RFC 8785 JSON Canonicalization Scheme (JCS) on integrity-record.json
-  - Verifies detached 64-byte Ed25519 signature BEFORE trusting any digests or payloads
+  - Verifies detached signature BEFORE trusting any digests or payloads
   - Pure-Python whole-PDF byte-stream sealing (seals 100% of PDF bytes outside the
     uncompressed integrity-record.json and integrity-record.sig streams), closing
     visual overlay spoofing and incremental-update attacks without spawning a JVM
@@ -33,6 +36,20 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pypdf import PdfReader
 
+try:
+    from cryptography.hazmat.primitives.asymmetric.mldsa import (
+        MLDSA44PublicKey,
+        MLDSA65PublicKey,
+        MLDSA87PublicKey,
+    )
+
+    HAS_MLDSA = True
+except ImportError:  # pragma: no cover - older cryptography builds without FIPS 204 ML-DSA
+    MLDSA44PublicKey = None  # type: ignore[assignment,misc]
+    MLDSA65PublicKey = None  # type: ignore[assignment,misc]
+    MLDSA87PublicKey = None  # type: ignore[assignment,misc]
+    HAS_MLDSA = False
+
 
 REQUIRED_AF_FILES = {
     "canonical-ai.md": "/Alternative",
@@ -42,6 +59,18 @@ REQUIRED_AF_FILES = {
 }
 
 SUPPORTED_SEALING_MODE = "whole-pdf-byterange-v1"
+DEFAULT_SIGNATURE_ALGORITHM = "ML-DSA-65"
+
+SIGNATURE_ALGORITHMS: Dict[str, Tuple[int, Optional[type]]] = {
+    "ML-DSA-44": (2420, MLDSA44PublicKey),
+    "ML-DSA-65": (3309, MLDSA65PublicKey),
+    "ML-DSA-87": (4627, MLDSA87PublicKey),
+    "Ed25519": (64, Ed25519PublicKey),
+}
+ALLOWED_SIGNATURE_LENGTHS: Set[int] = {spec[0] for spec in SIGNATURE_ALGORITHMS.values()}
+_SUPPORTED_PUBLIC_KEY_TYPES: Tuple[type, ...] = tuple(
+    cls for _, cls in SIGNATURE_ALGORITHMS.values() if cls is not None
+)
 
 
 class TrustDecision(str, Enum):
@@ -133,6 +162,7 @@ class VerificationGateway:
         trusted_public_key_pem: Optional[str] = None,
         trusted_public_key_url: Optional[str] = None,
         allow_insecure_local: bool = False,
+        allow_legacy_ed25519: bool = False,
         keys_dir: Optional[Path | str] = None,
         supported_versions: Optional[Set[str]] = None,
         capabilities: Optional[Set[str]] = None,
@@ -145,6 +175,7 @@ class VerificationGateway:
         self.trusted_public_key_pem = trusted_public_key_pem
         self.trusted_public_key_url = trusted_public_key_url
         self.allow_insecure_local = allow_insecure_local
+        self.allow_legacy_ed25519 = allow_legacy_ed25519
         self.supported_versions = set(supported_versions) if supported_versions is not None else {"1.0.0"}
         self.capabilities = (
             set(capabilities)
@@ -208,15 +239,15 @@ class VerificationGateway:
             raise ValueError(f"Public key response from '{url}' exceeds {max_bytes} byte limit")
         return raw.decode("utf-8")
 
-    def _load_trusted_public_keys(self) -> Dict[str, Ed25519PublicKey]:
-        """Load pinned Ed25519 public keys indexed by SHA-256(SPKI DER) key_id."""
-        trusted: Dict[str, Ed25519PublicKey] = {}
+    def _load_trusted_public_keys(self) -> Dict[str, Any]:
+        """Load pinned ML-DSA / legacy Ed25519 public keys indexed by SHA-256(SPKI DER) key_id."""
+        trusted: Dict[str, Any] = {}
 
         def _add_pem(pem_text: str) -> None:
             if "-----BEGIN PUBLIC KEY-----" not in pem_text:
                 return
             key = serialization.load_pem_public_key(pem_text.encode("utf-8"))
-            if isinstance(key, Ed25519PublicKey):
+            if isinstance(key, _SUPPORTED_PUBLIC_KEY_TYPES):
                 spki = key.public_bytes(
                     encoding=serialization.Encoding.DER,
                     format=serialization.PublicFormat.SubjectPublicKeyInfo,
@@ -440,12 +471,12 @@ class VerificationGateway:
                 )
             )
 
-        # Enforce exact 64-byte raw Ed25519 signature span and zero-padding JCS equality
-        if len(sig_bytes) != 64 or (sig_span[1] - sig_span[0]) != 64:
+        # Enforce exact supported signature length span (prevents padding/trailing bytes)
+        if len(sig_bytes) not in ALLOWED_SIGNATURE_LENGTHS or (sig_span[1] - sig_span[0]) != len(sig_bytes):
             return _finish(
                 VerificationResult(
                     TrustDecision.REJECTED,
-                    f"Invalid integrity-record.sig length: expected exactly 64 bytes, got {len(sig_bytes)}",
+                    f"Invalid integrity-record.sig length: expected one of {sorted(ALLOWED_SIGNATURE_LENGTHS)} bytes, got {len(sig_bytes)}",
                 )
             )
 
@@ -467,12 +498,49 @@ class VerificationGateway:
         doc_id = record.get("doc_id")
         key_id = record.get("key_id")
 
-        # Stage 3: Verify Ed25519 signature against trusted public key BEFORE trusting hashes/payload
-        if record.get("signature_algorithm") != "Ed25519":
+        # Stage 3: Verify detached signature against pinned public key BEFORE trusting hashes/payload
+        sig_alg = record.get("signature_algorithm")
+        alg_spec = SIGNATURE_ALGORITHMS.get(str(sig_alg)) if sig_alg is not None else None
+        if alg_spec is None:
             return _finish(
                 VerificationResult(
                     TrustDecision.TRUST_REVOKED,
-                    f"Unsupported signature_algorithm: {record.get('signature_algorithm')}",
+                    f"Unsupported signature_algorithm: {sig_alg}",
+                    integrity_record=record,
+                    doc_id=doc_id,
+                    key_id=key_id,
+                )
+            )
+
+        expected_sig_len, expected_key_cls = alg_spec
+        if sig_alg == "Ed25519" and not self.allow_legacy_ed25519:
+            return _finish(
+                VerificationResult(
+                    TrustDecision.TRUST_REVOKED,
+                    "Legacy Ed25519 is deprecated per NIST Dec 30, 2026 PQC transition timelines; "
+                    "pass --allow-legacy-ed25519 only for pre-migration archives (migrate to ML-DSA-65).",
+                    integrity_record=record,
+                    doc_id=doc_id,
+                    key_id=key_id,
+                )
+            )
+
+        if len(sig_bytes) != expected_sig_len or (sig_span[1] - sig_span[0]) != expected_sig_len:
+            return _finish(
+                VerificationResult(
+                    TrustDecision.REJECTED,
+                    f"Invalid {sig_alg} signature length: expected exactly {expected_sig_len} bytes, got {len(sig_bytes)}",
+                    integrity_record=record,
+                    doc_id=doc_id,
+                    key_id=key_id,
+                )
+            )
+
+        if expected_key_cls is None:
+            return _finish(
+                VerificationResult(
+                    TrustDecision.TRUST_REVOKED,
+                    f"Runtime cryptography library does not support {sig_alg}; upgrade cryptography >= 46 with OpenSSL 3.5+.",
                     integrity_record=record,
                     doc_id=doc_id,
                     key_id=key_id,
@@ -504,13 +572,25 @@ class VerificationGateway:
                 )
             )
 
+        pub_key = trusted_keys[key_id]
+        if not isinstance(pub_key, expected_key_cls):
+            return _finish(
+                VerificationResult(
+                    TrustDecision.TRUST_REVOKED,
+                    f"Pinned public key type {type(pub_key).__name__} does not match signature_algorithm {sig_alg}",
+                    integrity_record=record,
+                    doc_id=doc_id,
+                    key_id=key_id,
+                )
+            )
+
         try:
-            trusted_keys[key_id].verify(sig_bytes, record_bytes)
+            pub_key.verify(sig_bytes, record_bytes)
         except InvalidSignature:
             return _finish(
                 VerificationResult(
                     TrustDecision.TRUST_REVOKED,
-                    "Ed25519 signature verification failed over integrity-record.json",
+                    f"{sig_alg} signature verification failed over integrity-record.json",
                     integrity_record=record,
                     doc_id=doc_id,
                     key_id=key_id,
@@ -648,7 +728,7 @@ class VerificationGateway:
         return _finish(
             VerificationResult(
                 status=TrustDecision.TRUSTED,
-                reason="Ed25519 signature, whole-PDF byte seal, RFC 8785 JCS, schema, and capabilities verified.",
+                reason=f"{sig_alg} signature, whole-PDF byte seal, RFC 8785 JCS, schema, and capabilities verified.",
                 canonical_markdown=full_canonical,
                 payload_for_llm=self.strip_yaml_frontmatter(full_canonical),
                 integrity_record=record,
@@ -669,9 +749,10 @@ class VerificationGateway:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify a pdf-ai-trust PDF/A-3 document.")
     parser.add_argument("pdf", type=Path, help="Path to PDF file")
-    parser.add_argument("--pubkey", type=Path, default=None, help="Trusted Ed25519 public key PEM path")
-    parser.add_argument("--public-key-url", type=str, default=None, help="HTTPS URL to X.509 SPKI Ed25519 public key PEM")
+    parser.add_argument("--pubkey", type=Path, default=None, help="Trusted ML-DSA-44/65/87 (or legacy Ed25519) public key PEM path")
+    parser.add_argument("--public-key-url", type=str, default=None, help="HTTPS URL to X.509 SPKI ML-DSA (or legacy Ed25519) public key PEM")
     parser.add_argument("--allow-insecure-local", action="store_true", help="Allow http://localhost or http://127.0.0.1 for --public-key-url")
+    parser.add_argument("--allow-legacy-ed25519", action="store_true", help="Allow legacy verify-only Ed25519 signatures (deprecated per NIST Dec 2026)")
     parser.add_argument("--keys-dir", type=Path, default=None, help="Trusted keys directory")
     parser.add_argument("--capabilities", nargs="*", default=None, help="Consumer capabilities")
     args = parser.parse_args()
@@ -680,6 +761,7 @@ def main() -> int:
         trusted_public_key_path=args.pubkey,
         trusted_public_key_url=args.public_key_url,
         allow_insecure_local=args.allow_insecure_local,
+        allow_legacy_ed25519=args.allow_legacy_ed25519,
         keys_dir=args.keys_dir,
         capabilities=set(args.capabilities) if args.capabilities is not None else None,
     )
@@ -689,6 +771,7 @@ def main() -> int:
         "reason": res.reason,
         "doc_id": res.doc_id,
         "key_id": res.key_id,
+        "signature_algorithm": res.integrity_record.get("signature_algorithm") if res.integrity_record else None,
         "latency_ms": res.latency_ms,
         "canonical_bytes": len(res.canonical_markdown.encode("utf-8")) if res.canonical_markdown else 0,
         "payload_for_llm_bytes": len(res.payload_for_llm.encode("utf-8")) if res.payload_for_llm else 0,

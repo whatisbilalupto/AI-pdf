@@ -18,10 +18,13 @@ For each attack below, the exact same mutation is applied to:
 
 | Attack | Sealed `pdf-ai-trust` Result | Caught By (Stage X) |
 |---|---|---|
-| **Challenge 2**: Edit `canonical-ai.md` + recompute SHA-256 without private key | **TRUST_REVOKED** (`payload_for_llm=None`) | **Stage 3** (`Ed25519_Verify` fails before trusting hashes) |
+| **Challenge 2**: Edit `canonical-ai.md` + recompute SHA-256 without private key | **TRUST_REVOKED** (`payload_for_llm=None`) | **Stage 3** (`ML-DSA-65` verify fails before trusting hashes) |
 | **Challenge 3**: Validly signed manifest `schema_version` bumped to `"9.9.0"` | **CONTROLLED_FALLBACK** (`payload_for_llm=None`) | **Stage 5** (Schema version negotiation) |
 | **Challenge 4**: Consumer missing required `"gfm_tables"` capability | **CONTROLLED_FALLBACK** (`payload_for_llm=None`) | **Stage 5** (Capability enforcement) |
-| **Challenge 6b**: Earlier decoy `integrity-record.json` bytes + 65B `.sig` + JCS space pad | **REJECTED** (`payload_for_llm=None`) | **Stage 1** (xref offset span + 64B guard) / **Stage 2** (strict RFC 8785 JCS) |
+| **Challenge 6b**: Earlier decoy `integrity-record.json` bytes + 3,310 B `.sig` + JCS space pad | **REJECTED** (`payload_for_llm=None`) | **Stage 1** (xref offset span + exact length guard) / **Stage 2** (strict RFC 8785 JCS) |
+| **PQC Downgrade**: Validly signed legacy `Ed25519` PDF without opt-in flag | **TRUST_REVOKED** (`payload_for_llm=None`) | **Stage 3** (NIST Dec 30, 2026 deprecation policy) |
+| **PQC Alg Confusion**: `ML-DSA-44` claimed with 3,309 B `ML-DSA-65` `.sig` | **REJECTED** (`payload_for_llm=None`) | **Stage 3** (Per-algorithm exact signature length) |
+| **PQC Key-Type Mismatch**: `Ed25519` key class under `ML-DSA-65` `key_id` | **TRUST_REVOKED** (`payload_for_llm=None`) | **Stage 3** (`isinstance(pub_key, expected_key_cls)`) |
 
 ## Reproducing the Ablation Suite
 
