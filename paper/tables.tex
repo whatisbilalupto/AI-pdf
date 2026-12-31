@@ -1,0 +1,77 @@
+% Auto-aligned IEEEtran LaTeX Tables for pdf-ai-trust
+% Source data: evaluation/results.json, evaluation/performance.json, evaluation/security_ablation.md
+
+\begin{table*}[!t]
+\caption{Parser Divergence and Structural Fidelity Against \texttt{canonical-ai.md} Ground Truth (4 DITA-OT Corpora, \texttt{cl100k\_base} Tokens)}
+\label{tab:parser_fidelity}
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Extraction Method} & \textbf{Mean Norm.\ Lev.} & \textbf{Table Cell Accuracy} & \textbf{Fn.\ Binding (\texttt{[\textasciicircum n]})} & \textbf{Fn.\ Content Recall} & \textbf{Total Tokens} \\
+\midrule
+\textbf{\texttt{canonical-ai.md} (Ours)} & \textbf{1.0000} & \textbf{199/199 (100.0\%)} & \textbf{12/12 (100.0\%)} & \textbf{12/12 (100.0\%)} & \textbf{3,143} \\
+\texttt{pypdf} & 0.7061 & 126/199 (63.3\%) & 0/12 (0.0\%) & 9/12 (75.0\%) & 3,438 \\
+\texttt{pdfplumber} & 0.7057 & 126/199 (63.3\%) & 0/12 (0.0\%) & 12/12 (100.0\%) & 3,247 \\
+\texttt{PyMuPDF} (\texttt{fitz}) & 0.7066 & 46/199 (23.1\%)$^{\dagger}$ & 0/12 (0.0\%) & 9/12 (75.0\%) & 3,586 \\
+\texttt{pymupdf4llm} & 0.6977 & 126/199 (63.3\%) & 0/12 (0.0\%) & 12/12 (100.0\%) & 3,999 \\
+\midrule
+\multicolumn{6}{l}{\footnotesize $^{\dagger}$Augmenting \texttt{PyMuPDF} with \texttt{page.find\_tables()} yields 50/199 (25.1\%): 7/12 on \texttt{02-complex-audit}, 43/187 on \texttt{02-table-heavy}.} \\
+\multicolumn{6}{l}{\footnotesize \textit{External real-world IBM Docs PDF (\texttt{funuga10.pdf}, AEM Guides, 25~pp., 10 tables, unsigned; proxy ref.\ \texttt{PyMuPDF}):}} \\
+\multicolumn{6}{l}{\footnotesize \texttt{pypdf} 0.9991 (10,120 tok), \texttt{pdfplumber} 0.9784 (9,311 tok), \texttt{PyMuPDF} 1.0000 (10,091 tok), \texttt{pymupdf4llm} 0.9760 (9,935 tok).} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{56-Question Structured RAG Q\&A Sweep (\texttt{deterministic\_mock} Evaluator; Re-Run with \texttt{--use-ollama} for Generative Models)}
+\label{tab:qa_accuracy}
+\centering
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+\textbf{Method} & \textbf{Corr.} & \textbf{Hall.} & \textbf{Ref.} & \textbf{Wrong Src.} & \textbf{Overall} & \textbf{Fact.\ (17)} & \textbf{Tbl.\ (24)} & \textbf{Fn.\ (12)} & \textbf{Fig.\ (3)} \\
+\midrule
+\textbf{\texttt{canonical-ai.md} (Ours)} & \textbf{56} & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{100.0\%} & \textbf{100\%} & \textbf{100\%} & \textbf{100\%} & \textbf{100\%} \\
+\texttt{pymupdf4llm} & 33 & 3 & 3 & 17 & 58.9\% & 100\% & 67\% & 0\% & 0\% \\
+\texttt{pdfplumber} & 28 & 3 & 3 & 22 & 50.0\% & 94\% & 50\% & 0\% & 0\% \\
+\texttt{pypdf} & 25 & 3 & 4 & 24 & 44.6\% & 82\% & 46\% & 0\% & 0\% \\
+\texttt{PyMuPDF} (\texttt{fitz}) & 12 & 3 & 4 & 37 & 21.4\% & 71\% & 0\% & 0\% & 0\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Security Ablation: Unsigned PDF/A-3b (\texttt{/AF} Only) vs.\ Sealed \texttt{pdf-ai-trust} Container}
+\label{tab:security_ablation}
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Attack Vector} & \textbf{Unsigned PDF/A-3b} & \textbf{Sealed \texttt{pdf-ai-trust}} & \textbf{Caught By} \\
+\midrule
+C1: Post-signing text edit (\texttt{insert\_text}) & ACCEPTED (stale \texttt{/AF}) & \textbf{REJECTED} & Stage~4 ($H_{\text{pdf}}$ byte seal) \\
+C5: Opaque white overlay (\texttt{saveIncr()}) & ACCEPTED (blind) & \textbf{REJECTED} & Stage~4 ($P[b_1\!:\!L]$ slice) \\
+C6: Decoy \texttt{canonical-ai.md} in \texttt{/AF} & ACCEPTED (\textbf{spoofed}) & \textbf{REJECTED} & Stage~1 (duplicate \texttt{/AF}) \\
+C2: Edit MD + recompute SHA-256 (no key) & N/A (unsigned) & \textbf{TRUST\_REVOKED} & Stage~3 (Ed25519 first) \\
+C3: Signed \texttt{schema\_version} = \texttt{9.9.0} & N/A (no manifest) & \textbf{CONTROLLED\_FALLBACK} & Stage~5 (schema check) \\
+C4: Missing \texttt{gfm\_tables} capability & N/A (no manifest) & \textbf{CONTROLLED\_FALLBACK} & Stage~5 (cap.\ check) \\
+C6b: Earlier decoy bytes / 65B \texttt{.sig} / JCS pad & N/A (raw scan) & \textbf{REJECTED} & Stages~1--2 (xref, 64B, JCS) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Build Time (1 Warm-Up + 3 Timed Runs, Mean $\pm$ SD), Pure-Python Verify Latency (50 Iters/Doc; Overall Mean $11.29\pm3.40$\,ms, p50 10.75\,ms, p95 14.87\,ms), Size Overhead, Token Savings, and Chunking Stats}
+\label{tab:performance}
+\centering
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\textbf{Corpus} & \textbf{\texttt{pdf2} (s)} & \textbf{Trust (s)} & \textbf{$\Delta$ (s)} & \textbf{p50 / p95 / $\mu\pm$SD (ms)} & \textbf{Base $\rightarrow$ Sealed (B)} & \textbf{Ovh.$^{\ast}$} & \textbf{Sav.\ vs.\ 4llm} & \textbf{Chunks (Wds)} \\
+\midrule
+\texttt{01-simple-narrative} & 8.41$\pm$0.27 & 9.70$\pm$0.32 & +1.29 & 9.47 / 12.40 / 9.94$\pm$1.23 & 11,690 $\rightarrow$ 62,039 & +430.7\% & \textbf{+27.2\%} & 4 (53.5) \\
+\texttt{02-complex-audit} & 7.39$\pm$0.26 & 8.59$\pm$0.05 & +1.20 & 9.93 / 12.59 / 10.84$\pm$5.94 & 10,052 $\rightarrow$ 60,458 & +501.5\% & \textbf{+18.8\%} & 5 (53.8) \\
+\texttt{02-table-heavy} & 9.75$\pm$1.10 & 10.24$\pm$0.46 & +0.49 & 10.58 / 14.95 / 11.40$\pm$1.89 & 17,381 $\rightarrow$ 73,675 & +323.9\% & \textbf{+21.7\%} & 9 (84.6) \\
+\texttt{03-fig-fn-heavy} & 8.39$\pm$0.19 & 10.92$\pm$1.29 & +2.53 & 12.55 / 15.48 / 12.99$\pm$1.20 & 164,204 $\rightarrow$ 226,289 & +37.8\% & \textbf{+20.0\%} & 7 (96.0) \\
+\midrule
+\multicolumn{9}{l}{\footnotesize $^{\ast}$Fixed $\approx$50\,KB PDF/A-3b archival baseline (embedded DejaVu TrueType fonts, ICC profile, XMP). Cryptographic metadata (\texttt{integrity-record.json} $\approx$718\,B, \texttt{.sig} 64\,B) is negligible. Aggregate token savings: \textbf{21.4\%} vs.\ \texttt{pymupdf4llm} (3,143 vs.\ 3,999), \textbf{8.6\%} vs.\ \texttt{pypdf} (3,143 vs.\ 3,438).} \\
+\bottomrule
+\end{tabular}
+\end{table*}

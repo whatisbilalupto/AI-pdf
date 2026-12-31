@@ -1,0 +1,123 @@
+\documentclass{ieeeaccess}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\begin{document}
+\history{Draft prepared December 29, 2026}
+\doi{10.1109/ACCESS.2026.XXXXXXX}
+
+\title{\texttt{pdf-ai-trust}: Cryptographically Sealed, Pre-Layout Canonical AI Layers for Verifiable Enterprise PDF Ingestion}
+
+\author{\uppercase{Mohammed Bilal}}
+\address{Independent Researcher (GitHub: \texttt{whatisbilalupto})}
+
+\begin{abstract}
+Enterprise Retrieval-Augmented Generation (RAG) pipelines routinely extract text from archival PDFs using post-hoc layout parsers (\texttt{pypdf}, \texttt{pdfplumber}, \texttt{PyMuPDF}, \texttt{pymupdf4llm}). Because pagination flattens logical structure into 2D glyph coordinates, parsers diverge on spanning tables, footnotes, and figure captions—while providing no cryptographic proof that extracted text matches the visual document approved by signers. We present \texttt{pdf-ai-trust}, an open-source DITA-OT 4.4.2 plugin, Apache PDFBox 3.0.8 embedder, and pure-Python six-stage fail-closed verification gateway. At build time, \texttt{pdf-ai-trust} embeds a pre-layout YAML and compact GitHub-Flavored Markdown layer (\texttt{canonical-ai.md}) inside ISO 19005-3 (PDF/A-3b) Associated Files (\texttt{/AF}), sealed to the complete PDF byte stream via SHA-256, RFC~8785 (JCS), and 64-byte Ed25519 signatures. Across four DITA-OT corpora, it achieves 100\% table and footnote fidelity, cuts prompt tokens 21.4\% versus \texttt{pymupdf4llm}, defeats byte-edit, overlay, and decoy \texttt{/AF} attacks, and verifies in 10.75\,ms median; cross-parser divergence is also reported on an unsigned IBM Docs PDF.
+\end{abstract}
+
+\begin{keywords}
+PDF/A-3b, Retrieval-Augmented Generation, Ed25519, RFC 8785 JCS, DITA-OT, Document Integrity, Verification Gateway.
+\end{keywords}
+
+\titlepgskip=-15pt
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+\PARstart{E}{nterprise} Retrieval-Augmented Generation (RAG) systems~\cite{lewis2020rag} and autonomous AI agents rely heavily on Portable Document Format (PDF) artifacts for policies, engineering manuals, and compliance records. However, PDF was designed to preserve fixed-layout visual rendering rather than logical document semantics. When structured authoring systems paginate content through XSL-FO or print renderers, table spans, figure-to-caption identifiers, and inline footnote links collapse into 2D glyph coordinates.
+
+This creates two systemic risks. First, \emph{parser divergence} causes competing extractors (\texttt{pypdf}~\cite{pypdf}, \texttt{pdfplumber}~\cite{pdfplumber}, \texttt{PyMuPDF}~\cite{pymupdf}, and \texttt{pymupdf4llm}~\cite{pymupdf}) to emit different text and break multi-column tables on the exact same file. Second, the \emph{enterprise trust gap} arises because post-hoc extraction produces inferred text with zero cryptographic proof linking the extracted tokens to the human-approved visual document.
+
+We introduce \texttt{pdf-ai-trust}, an open-source implementation resolving both issues at publication time through three contributions:
+\begin{enumerate}
+    \item \textbf{Dual-Truth Pre-Layout Pipeline}: A DITA-OT 4.4.2~\cite{dita_ot} plugin and Apache PDFBox 3.0.8~\cite{pdfbox} embedder that emits compact YAML and GitHub-Flavored Markdown (\texttt{canonical-ai.md}) from pre-layout \texttt{\_MERGED.xml} via XSLT~3.0 inside strict ISO~19005-3 (PDF/A-3b)~\cite{iso19005_3} Associated Files (\texttt{/AF}).
+    \item \textbf{Whole-PDF Byte-Range Sealing}: A two-pass sealing scheme (\texttt{whole-pdf-byterange-v1}) binding 100\% of PDF container bytes outside two uncompressed \texttt{xref}-resolved metadata streams using SHA-256~\cite{fips180_4}, RFC~8785 (JCS)~\cite{rfc8785}, and 64-byte Ed25519~\cite{rfc8032} signatures, eliminating opaque overlay spoofing without JVM verification overhead.
+    \item \textbf{Fail-Closed Gateway \& Evaluation}: A pure-Python six-stage verification gateway paired with a structure-aware chunker, validated across four DITA-OT corpora, an unsigned IBM Docs PDF, unsigned-vs-sealed security ablations, and warmed-up performance benchmarks.
+\end{enumerate}
+
+\section{Background and Related Work}
+\label{sec:related}
+\textbf{Archival PDF/A-3b Associated Files.} ISO~19005-3~\cite{iso19005_3} extends PDF/A to permit arbitrary embedded files registered in the Document Catalog \texttt{/AF} array with semantic \texttt{/AFRelationship} tags (e.g., \texttt{/Alternative}, \texttt{/Data}), validated by tools such as veraPDF~\cite{verapdf}. \texttt{pdf-ai-trust} leverages \texttt{/AF} to co-locate machine-authoritative Markdown alongside archival pages.
+
+\textbf{Document Signatures.} PAdES (ETSI EN~319~142-1)~\cite{etsi_pades} authenticates PDF revisions using incremental CMS/PKCS\#7 byte-range signatures and long-term validation stores, but does not co-bind an embedded pre-layout canonical Markdown layer to a consumer negotiation manifest or enforce strict RFC~8785~\cite{rfc8785} serialization for lightweight Ed25519~\cite{rfc8032} verification in Python RAG workers.
+
+\textbf{Post-Hoc PDF Extraction.} Heuristic extractors (\texttt{pypdf}~\cite{pypdf}, \texttt{pdfplumber}~\cite{pdfplumber}, \texttt{PyMuPDF}/\texttt{pymupdf4llm}~\cite{pymupdf}) and neural layout models such as Docling~\cite{docling2025} reconstruct reading order and tables \emph{after} pagination. In heterogeneous enterprise deployments, signed \texttt{/AF} containers provide a deterministic millisecond CPU fast-path for publisher-controlled PDFs while neural extractors serve legacy third-party PDFs.
+
+\textbf{Structured Publishing.} OASIS DITA~1.3~\cite{oasis_dita13} and DITA-OT~4.4.2~\cite{dita_ot} retain exact semantic markup inside the intermediate \texttt{\_MERGED.xml} tree prior to Apache FOP pagination, enabling deterministic extraction of CALS tables, \texttt{simpletable}/\texttt{properties} structures, bound figures, and inline footnotes.
+
+\section{Threat Model and Trust Assumptions}
+\label{sec:threat}
+We consider an active adversary who can intercept and modify a signed PDF/A-3b artifact post-publication: editing visible page content streams (Challenge~1), appending opaque white overlays via incremental updates (\texttt{saveIncr()}, Challenge~5), modifying \texttt{canonical-ai.md} and recomputing SHA-256 hashes without the publisher's private key (Challenge~2), injecting duplicate \texttt{/AF} entries, earlier decoy byte patterns, 65-byte signatures, or trailing JCS whitespace (Challenge~6), corrupting \texttt{xref} offsets, or attempting HTTP downgrade/redirect attacks during public key fetches.
+
+The adversary cannot steal the publisher's Ed25519 private key, compromise the out-of-band pinned public key channel, or break SHA-256~\cite{fips180_4} or Ed25519~\cite{rfc8032}. The DITA build pipeline is trusted at signing time. Key revocation (CRL/OCSP), RFC~3161 timestamping, PAdES LTV, DRM, and defense against a malicious publisher are explicitly out of scope. Every in-scope attack maps to Stages~1--5 of the gateway (Table~\ref{tab:security_ablation}).
+
+\section{System Design}
+\label{sec:design}
+\subsection{Four-Layer PDF/A-3b Container}
+\texttt{PdfAiTrustEmbedder} registers four Associated Files inside the Document Catalog \texttt{/AF} array: (i)~\texttt{canonical-ai.md} (\texttt{/Alternative}, FlateDecode) generated from \texttt{\_MERGED.xml} with compact unpadded GFM pipe tables (\texttt{|col1|col2|}, escaped literal pipes \texttt{\textbackslash|}), bound figures (\texttt{![caption](fig-id)}), and synchronized footnotes (\texttt{[\textasciicircum n]}); (ii)~uncompressed \texttt{integrity-record.json} (\texttt{/Data}) serialized strictly per RFC~8785~\cite{rfc8785}; (iii)~uncompressed 64-byte raw Ed25519 \texttt{integrity-record.sig} (\texttt{/Data}); and (iv)~\texttt{negotiation-manifest.json} (\texttt{/Data}, FlateDecode) declaring \texttt{schema\_version} (\texttt{"1.0.0"}), \texttt{required\_capabilities}, and \texttt{REJECT\_ON\_MISMATCH}. To satisfy ISO~19005-3 Clause~6.1.13 under Apache FOP, \texttt{sanitizePdfA3Boxes} unwraps indirect box coordinates into direct \texttt{COSFloat} arrays.
+
+\subsection{Whole-PDF Byte-Range Sealing}
+Let $P \in \{0,\dots,255\}^L$ be the serialized PDF container and $[a_0, a_1)$, $[b_0, b_1)$ be the \texttt{xref}-resolved byte intervals of the uncompressed \texttt{integrity-record.json} and 64-byte \texttt{integrity-record.sig} streams. Defining $P_{\text{sealed}} = P[0\!:\!a_0] \parallel P[a_1\!:\!b_0] \parallel P[b_1\!:\!L]$, the embedder performs a two-pass fixed-length placeholder seal computing:
+\begin{align}
+H_{\text{pdf}} &= \mathrm{SHA256}(P_{\text{sealed}}), \quad
+H_{\text{can}} = \mathrm{SHA256}(B_{\text{can}}), \\
+H_{\text{man}} &= \mathrm{SHA256}(B_{\text{man}}), \quad
+H_{\text{bind}} = \mathrm{SHA256}(H_{\text{pdf}} \parallel H_{\text{can}} \parallel H_{\text{man}}).
+\end{align}
+Private signing keys are supplied strictly at build time via CLI property, \texttt{AI\_TRUST\_PRIVATE\_KEY}, or local gitignored \texttt{keys/} and never enter the PDF.
+
+\subsection{Six-Stage Fail-Closed Gateway and Chunker}
+The pure-Python gateway enforces \texttt{VERIFY} $\rightarrow$ \texttt{TRUST} $\rightarrow$ \texttt{LLM INGEST}:
+(1)~resolve unique \texttt{/Catalog}$\rightarrow$\texttt{/AF}$\rightarrow$\texttt{xref} spans and enforce 64-byte uncompressed integrity streams;
+(2)~verify byte-exact RFC~8785 JCS equality;
+(3)~verify \texttt{Ed25519} against pinned out-of-band \texttt{key\_id = SHA256(SPKI DER)} \emph{before} trusting hashes (returning \texttt{TRUST\_REVOKED} on failure, with explicit pins never falling back to environment keys);
+(4)~recompute $H_{\text{pdf}}$, $H_{\text{can}}$, $H_{\text{man}}$, and $H_{\text{bind}}$ (\texttt{REJECTED} on mismatch);
+(5)~enforce manifest schema version and capabilities (\texttt{CONTROLLED\_FALLBACK}); and
+(6)~strip YAML frontmatter to release \texttt{payload\_for\_llm}.
+Downstream, \texttt{chunk\_markdown} tracks H1--H6 breadcrumbs, repeats GFM table headers across splits, keeps fenced code blocks atomic (preserving any \texttt{[\textasciicircum n]:} literals inside fences), and co-locates referenced footnotes (including references immediately preceding colons).
+
+\section{Experimental Evaluation}
+\label{sec:eval}
+All four DITA-OT~4.4.2 compiled corpora (\texttt{01-simple-narrative}, \texttt{02-complex-cals-tables-footnotes}, \texttt{02-table-heavy}, and \texttt{03-figure-footnote-heavy}) pass strict \texttt{veraPDF~1.30.4 --flavour 3b} validation~\cite{verapdf}, and all 26 pytest tests pass in CI. Quantitative fidelity, Q\&A accuracy, security ablation, and overhead results are reported in Tables~\ref{tab:parser_fidelity}--\ref{tab:performance} and Figs.~\ref{fig:parser_fidelity}--\ref{fig:latency_overhead}. Token counts use \texttt{tiktoken} (\texttt{cl100k\_base})~\cite{tiktoken}.
+
+\textit{[Note for camera-ready: Insert laptop \texttt{--include-docling} row into Table~\ref{tab:parser_fidelity} and replace \texttt{deterministic\_mock} Table~\ref{tab:qa_accuracy} with live dual-model Ollama results (\texttt{qwen2.5:7b-instruct-q4\_K\_M}, \texttt{llama3.1:8b-instruct-q4\_K\_M}).]}
+
+\input{tables.tex}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_parser_fidelity.pdf}
+\caption{Parser fidelity and 56-question Q\&A accuracy comparing \texttt{canonical-ai.md} against four post-hoc PDF extractors across the four DITA-OT corpora.}
+\label{fig:parser_fidelity}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig2_token_efficiency.pdf}
+\caption{Per-document prompt token counts (\texttt{cl100k\_base}) showing compact GFM savings versus \texttt{pypdf} and \texttt{pymupdf4llm}.}
+\label{fig:token_efficiency}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig3_latency_overhead.pdf}
+\caption{(a) Pure-Python verification gateway latency (50 iterations/doc) and (b) container size breakdown isolating the fixed $\approx$50\,KB PDF/A-3b font/ICC baseline from \texttt{/AF} attachments.}
+\label{fig:latency_overhead}
+\end{figure*}
+
+\section{Limitations and Future Work}
+\label{sec:limits}
+Key limitations include DITA-OT source coupling (requiring Docling fallback for legacy Word/LaTeX PDFs), a single-signer Ed25519 model, absence of built-in CRL/OCSP revocation or RFC~3161 timestamping, reliance on a Python gateway rather than native desktop PDF viewers, and compact evaluation corpora (largest sealed PDF $\approx$226\,KB). End-to-end CJK/RTL rendering, large-PDF (10--100\,MB) scaling, build-time XSL-FO vs.\ XSLT visual-completeness checks, and standalone Java JUnit tests remain future work alongside multi-party signing and transparency-log integration.
+
+\section{Conclusion}
+\label{sec:conclusion}
+\texttt{pdf-ai-trust} demonstrates that enterprise publishers can close both parser divergence and the post-signing trust gap simultaneously inside standards-compliant PDF/A-3b containers. By binding pre-layout canonical Markdown directly to the whole-PDF byte stream with RFC~8785 and Ed25519, the system delivers 100\% structural fidelity across four DITA-OT corpora, cuts prompt tokens 21.4\% relative to \texttt{pymupdf4llm}, defeats byte-edit, visual-overlay, and decoy \texttt{/AF} attacks that bypass unsigned PDF/A-3b, and verifies in milliseconds in pure Python. The Apache-2.0 implementation, test corpora, and reproducible benchmark harness are publicly available.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\EOD
+\end{document}
